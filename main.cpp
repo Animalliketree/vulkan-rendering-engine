@@ -14,7 +14,7 @@ int main() {
     quill::Logger* logger = quill::simple_logger();
 
     try {
-        app::App app;
+        Renderer app(logger);
 
         bool done = false;
         float delta_time = 0.0f;
