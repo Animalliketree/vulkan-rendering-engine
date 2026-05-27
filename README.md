@@ -1,4 +1,4 @@
-# vulkan-rendering-engine
+# Vulkan Rendering Engine
 [![Static Badge][changelog-badge]][changelog]
 
 ## Summary
