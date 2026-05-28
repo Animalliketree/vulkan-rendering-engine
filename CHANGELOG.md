@@ -17,8 +17,6 @@ and project versioning follows [Semantic Versioning](https://semver.org/).
 
 - 
 
-### Deprecated
-
 ### Removed
 
 ### Fixed
