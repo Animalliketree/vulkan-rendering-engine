@@ -15,12 +15,14 @@ and project versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- 
+- Loading vertices from input/imported data instead of built-in values
+
+### Deprecated
 
 ### Removed
 
 ### Fixed
 
-## v1.0.0 - 2026-05-27
+## v0.0.0 - 2026-05-27
 ### Added
 - Everything
