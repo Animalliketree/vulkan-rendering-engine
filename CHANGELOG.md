@@ -21,6 +21,6 @@ and project versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-## v1.0.0 -- 2026-05-27
+## v1.0.0 - 2026-05-27
 ### Added
 - Everything
