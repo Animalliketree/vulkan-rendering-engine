@@ -45,5 +45,6 @@ int main() {
         quill::error(logger, e.what());
         return 1;
     }
+
     return 0;
 }
