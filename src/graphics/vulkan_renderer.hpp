@@ -91,7 +91,7 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
         std::chrono::system_clock,
         std::chrono::duration<int64_t, std::ratio<1, 1000000000>>>;
 
-        const uint32_t kMaxFramesInFlight = 2;
+    const uint32_t kMaxFramesInFlight = 2;
     const Time start_time_ = std::chrono::high_resolution_clock::now();
 
     // Requires device_
