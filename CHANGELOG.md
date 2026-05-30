@@ -21,7 +21,7 @@ and project versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
-### Fixed
+- Built-in vertices within the source code
 
 ## v0.0.1 - 2026-05-29
 ### Fixed
