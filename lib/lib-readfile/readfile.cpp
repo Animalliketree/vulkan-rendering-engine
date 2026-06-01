@@ -9,8 +9,7 @@ std::vector<char> readFile(std::string file_name) {
     ifs.open(file_name, std::ios::ate | std::ios::binary);
     if (!ifs.is_open()) throw std::runtime_error("Failed to open file!");
 
-    std::vector<char> buffer(static_cast<std::vector<char>::size_type>(
-            ifs.tellg()));
+    std::vector<char> buffer(static_cast<size_t>(ifs.tellg()));
 
     ifs.seekg(0, std::ios::beg);
     ifs.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
