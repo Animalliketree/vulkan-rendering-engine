@@ -1,7 +1,15 @@
-/* Copyright 2026 Alix Boivin */
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
 
 #include "../../src/graphics/vulkan_renderer.hpp"
 
+#include <cstddef>
 #include <quill/LogFunctions.h>
 #include <quill/Logger.h>
 #include <quill/SimpleSetup.h>
@@ -9,13 +17,14 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_vulkan.h>
+#include <string>
 #include <volk.h>
 
 #include <cassert>
-#include <chrono>
 #include <cstdint>
 
 #include <array>
+#include <chrono>
 #include <vector>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -24,13 +33,10 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/trigonometric.hpp>
 
+#include "../../src/miscellaneous/readfile.hpp"
+
 namespace {
 using Vertex = graphics::vk_renderer::Vertex;
-
-struct VertexPackage {
-    std::vector<Vertex> vertices;
-    std::vector<uint16_t> indices;
-};
 
 std::array<Vertex, 8> kVertices = {Vertex
     {glm::vec3(-0.5f, -0.5f, -0.25f), glm::vec3(1.0f, 0.0f, 0.0f), {.0f, .0f}},
@@ -55,16 +61,23 @@ std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>> voxel_grid(
         4, std::vector<graphics::vk_renderer::Voxel>(
             5, {glm::vec3(-1.0f)})));
 
-VertexPackage voxelGridToVertices(
-    std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>> grid
-) noexcept {
-    if (grid.size() == 0 || grid[0].size() == 0 || grid[0][0].size() == 0) return {};
+/* Import a voxel object stored in MagicaVoxel's .vox file format.
+Returns a 3D vector on success or an empty vector on failure.
+*/
+std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>>
+importVoxModel(const std::string path) noexcept {
+    const std::string kExtension = std::string(".vox");
 
-    uint64_t vertex_count = (grid.size() + 1) * (grid[0].size() + 1) * (grid[0][0].size() + 1);
+    if (path == "" ||
+        path.compare(
+            path.length() - kExtension.length() - 1,
+            kExtension.length(),
+            kExtension)
+    ) return {};
 
-    VertexPackage vertex_data;
+    std::vector<char> bytes = readFile(path);
 
-    return vertex_data;
+    if (bytes.size() < 8) return {};
 }
 }  // namespace
 

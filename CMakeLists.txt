@@ -5,7 +5,6 @@ find_package(Catch2 3 REQUIRED)
 find_package(quill REQUIRED)
 find_library(App src)
 
-add_subdirectory(lib/lib-readfile)
 add_subdirectory(src)
 add_subdirectory(tests)
 

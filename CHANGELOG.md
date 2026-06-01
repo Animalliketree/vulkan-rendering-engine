@@ -15,6 +15,7 @@ and project versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Function documentation now follows LSST's documentation guidelines
 - Loading vertices from input/imported data instead of built-in values
 
 ### Deprecated

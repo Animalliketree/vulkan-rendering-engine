@@ -1,4 +1,11 @@
-/* Copyright 2026 Alix Boivin */
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
 
 #ifndef SRC_GRAPHICS_VULKAN_RENDERER_HPP_
 #define SRC_GRAPHICS_VULKAN_RENDERER_HPP_
