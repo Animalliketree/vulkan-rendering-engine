@@ -89,8 +89,6 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
     explicit VulkanRenderer(SDL_Window* window) noexcept;
     ~VulkanRenderer() noexcept;
 
-    inline void flagResized() noexcept { framebuffer_resized_ = true; }
-
     bool drawFrame();
 
  private:

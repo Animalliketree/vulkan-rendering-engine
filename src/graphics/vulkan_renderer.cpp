@@ -61,9 +61,10 @@ std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>> voxel_grid(
         4, std::vector<graphics::vk_renderer::Voxel>(
             5, {glm::vec3(-1.0f)})));
 
-/* Import a voxel object stored in MagicaVoxel's .vox file format.
-Returns a 3D vector on success or an empty vector on failure.
-*/
+/**
+ * Import a voxel object stored in MagicaVoxel's .vox file format.
+ * Returns a 3D vector on success or an empty vector on failure.
+ */
 std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>>
 importVoxModel(const std::string path) noexcept {
     const std::string kExtension = std::string(".vox");
@@ -498,11 +499,6 @@ bool VulkanRenderer::drawFrame() {
         return false;
     }
     assert(r == VK_SUCCESS);
-
-    if (framebuffer_resized_) {
-        framebuffer_resized_ = false;
-        recreateSwapchain();
-    }
 
     frame_i_ = (frame_i_ + 1) % kMaxFramesInFlight;
     return true;
