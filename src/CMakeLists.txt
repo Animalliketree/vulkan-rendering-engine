@@ -1,7 +1,8 @@
 find_library(Graphics graphics)
 
 add_subdirectory(graphics)
-add_subdirectory(miscellaneous)
+add_subdirectory(utils)
+
 add_library(App)
 target_sources(App
     PRIVATE

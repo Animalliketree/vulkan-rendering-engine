@@ -17,7 +17,6 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <SDL3/SDL_vulkan.h>
-#include <string>
 #include <volk.h>
 
 #include <cassert>
@@ -33,7 +32,6 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/trigonometric.hpp>
 
-#include "../../src/miscellaneous/readfile.hpp"
 
 namespace {
 using Vertex = graphics::vk_renderer::Vertex;
@@ -54,32 +52,6 @@ std::array<uint16_t, 12> kIndices = {
     0, 2, 3, 3, 1, 0,
     4, 6, 7, 7, 5, 4
 };
-
-// 3x4x5 vector
-std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>> voxel_grid(
-    3, std::vector<std::vector<graphics::vk_renderer::Voxel>>(
-        4, std::vector<graphics::vk_renderer::Voxel>(
-            5, {glm::vec3(-1.0f)})));
-
-/**
- * Import a voxel object stored in MagicaVoxel's .vox file format.
- * Returns a 3D vector on success or an empty vector on failure.
- */
-std::vector<std::vector<std::vector<graphics::vk_renderer::Voxel>>>
-importVoxModel(const std::string path) noexcept {
-    const std::string kExtension = std::string(".vox");
-
-    if (path == "" ||
-        path.compare(
-            path.length() - kExtension.length() - 1,
-            kExtension.length(),
-            kExtension)
-    ) return {};
-
-    std::vector<char> bytes = readFile(path);
-
-    if (bytes.size() < 8) return {};
-}
 }  // namespace
 
 namespace graphics::vk_renderer {
