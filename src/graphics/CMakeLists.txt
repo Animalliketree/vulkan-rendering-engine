@@ -1,3 +1,5 @@
+set(CMAKE_UNITY_BUILD ON)
+
 find_package(quill REQUIRED)
 find_package(volk REQUIRED)
 

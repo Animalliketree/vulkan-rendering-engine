@@ -1,4 +1,7 @@
 cmake_minimum_required(VERSION 3.13.0)
+
+set(CMAKE_UNITY_BUILD ON)
+
 project(VoxelEngine VERSION 0.1.0 LANGUAGES C CXX)
 
 find_package(Catch2 3 REQUIRED)

@@ -183,7 +183,6 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
     std::vector<VkCommandBuffer> command_buffers_;
     VkSurfaceKHR surface_ = nullptr;
     SwapchainHandle swapchain_{};
-    bool framebuffer_resized_ = false;
     std::vector<VkSemaphore> sem_present_done_;
     std::vector<VkSemaphore> sem_render_done_;
     std::vector<VkFence> draw_fences_;
