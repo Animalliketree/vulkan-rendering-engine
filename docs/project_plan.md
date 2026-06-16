@@ -17,10 +17,16 @@ Required features:
 - Import a model from a .vox file
 - Use ray tracing to render the model
 - Have a controllable camera
+- Customizable GUI
 
 Supplementary features:
-- GUI
-- Render multiple models at once
-- Support animations
+- Multi-model rxendering
+- Animation support
 - Particle system
-- Customisable lighting
+- Customizable lighting
+- Customizable shaders
+
+## Milestones
+- Creating a working program
+- Creating a configurable API
+- Adding an in-program GUI
