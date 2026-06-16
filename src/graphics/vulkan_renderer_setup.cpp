@@ -1,14 +1,23 @@
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
+
 #include <volk.h>
 
 #include <cassert>
 
 #include <algorithm>
-#include <fstream>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "../../src/graphics/vulkan_renderer.hpp"
+#include "../../src/utils/readfile.hpp"
 
 namespace {
 constexpr uint32_t kWindowWidth = 800;
@@ -16,21 +25,6 @@ constexpr uint32_t kWindowHeight = 600;
 constexpr char kProjectRoot[] = "/home/arboivin/alix-baque/maison/projets/voxel-engine";
 
 const char kShaderFile[] = "/appdata/graphics.spv";
-
-std::vector<char> readFile(const std::string file_name) {
-    assert(!file_name.empty());
-    std::ifstream ifs;
-    ifs.open(file_name, std::ios::ate | std::ios::binary);
-    assert(ifs.is_open());
-
-    std::vector<char> buffer(static_cast<uint32_t>(ifs.tellg()));
-
-    ifs.seekg(0, std::ios::beg);
-    ifs.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-    ifs.close();
-
-    return buffer;
-}
 
 VkExtent2D chooseSwapExtent(const VkSurfaceCapabilitiesKHR cap) noexcept {
     if (cap.currentExtent.width != UINT32_MAX)

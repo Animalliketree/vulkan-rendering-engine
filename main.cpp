@@ -1,4 +1,11 @@
-/* Copyright 2026 Alix Boivin */
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
 
 #include <SDL3/SDL_events.h>
 #include <quill/Logger.h>
@@ -14,7 +21,7 @@ int main() {
     quill::Logger* logger = quill::simple_logger();
 
     try {
-        app::App app;
+        Renderer app(logger);
 
         bool done = false;
         float delta_time = 0.0f;
@@ -45,5 +52,6 @@ int main() {
         quill::error(logger, e.what());
         return 1;
     }
+
     return 0;
 }

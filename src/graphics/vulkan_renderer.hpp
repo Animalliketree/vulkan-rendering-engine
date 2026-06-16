@@ -1,4 +1,11 @@
-/* Copyright 2026 Alix Boivin */
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
 
 #ifndef SRC_GRAPHICS_VULKAN_RENDERER_HPP_
 #define SRC_GRAPHICS_VULKAN_RENDERER_HPP_
@@ -82,8 +89,6 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
     explicit VulkanRenderer(SDL_Window* window) noexcept;
     ~VulkanRenderer() noexcept;
 
-    inline void flagResized() noexcept { framebuffer_resized_ = true; }
-
     bool drawFrame();
 
  private:
@@ -91,7 +96,7 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
         std::chrono::system_clock,
         std::chrono::duration<int64_t, std::ratio<1, 1000000000>>>;
 
-        const uint32_t kMaxFramesInFlight = 2;
+    const uint32_t kMaxFramesInFlight = 2;
     const Time start_time_ = std::chrono::high_resolution_clock::now();
 
     // Requires device_
@@ -178,7 +183,6 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
     std::vector<VkCommandBuffer> command_buffers_;
     VkSurfaceKHR surface_ = nullptr;
     SwapchainHandle swapchain_{};
-    bool framebuffer_resized_ = false;
     std::vector<VkSemaphore> sem_present_done_;
     std::vector<VkSemaphore> sem_render_done_;
     std::vector<VkFence> draw_fences_;

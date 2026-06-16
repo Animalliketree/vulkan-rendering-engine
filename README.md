@@ -2,6 +2,7 @@
 [![Static Badge][version-badge]][changelog]
 [![Static Badge][license-badge]][license]
 
+## Summary
 A 3D Vulkan rendering engine that can render two rotating squares.
 
 ## Table of Contents
@@ -39,7 +40,8 @@ The program is currently only usable by running it. If you want to add code to t
 ## How to Contribute
 You can contribute with pull requests. If there's any part of the code that you can rewrite, then that works too. I will review every request by hand before adding it to the next version.
 
-I (try to) follow [Google's C++ Style Guide](https://google.github.io/styleguide/cppguide.html).
+I (try to) follow Google's [C++ Style Guide](https://google.github.io/styleguide/cppguide.html).
+For documentation, follow LSST's [documentation guidelines](https://developer.lsst.io/cpp/api-docs.html).
 
 ## Gallery
 ![A really impressive image of two loosely-stacked warm-coloured squares](./screenshots/VulkanEngine_1.png)

@@ -1,7 +1,15 @@
-/* Copyright 2026 Alix Boivin */
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
 
 #include "../../src/graphics/vulkan_renderer.hpp"
 
+#include <cstddef>
 #include <quill/LogFunctions.h>
 #include <quill/Logger.h>
 #include <quill/SimpleSetup.h>
@@ -12,10 +20,10 @@
 #include <volk.h>
 
 #include <cassert>
-#include <chrono>
 #include <cstdint>
 
 #include <array>
+#include <chrono>
 #include <vector>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -24,11 +32,11 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/trigonometric.hpp>
 
+
 namespace {
 using Vertex = graphics::vk_renderer::Vertex;
 
-
-const std::array<Vertex, 8> vertices = {Vertex
+std::array<Vertex, 8> kVertices = {Vertex
     {glm::vec3(-0.5f, -0.5f, -0.25f), glm::vec3(1.0f, 0.0f, 0.0f), {.0f, .0f}},
     {glm::vec3(-0.5f, 0.5f, -0.25f), glm::vec3(0.0f, 1.0f, 0.0f), {.0f, .0f}},
     {glm::vec3(0.5f, -0.5f, -0.25f), glm::vec3(0.0f, 0.0f, 1.0f), {.0f, .0f}},
@@ -37,12 +45,12 @@ const std::array<Vertex, 8> vertices = {Vertex
     {glm::vec3{-0.5f, -0.5f, 0.25f}, glm::vec3{1.0f, 0.0f, 0.0f}, {.0f, .0f}},
     {glm::vec3{-0.5f, 0.5f, 0.25f}, glm::vec3{0.0f, 1.0f, 0.0f}, {.0f, .0f}},
     {glm::vec3{0.5f, -0.5f, 0.25f}, glm::vec3{0.0f, 0.0f, 1.0f}, {.0f, .0f}},
-    {glm::vec3{0.5f, 0.5f, 0.25f}, glm::vec3{1.0f, 1.0f, 1.0f}, {.0f, .0f}},
+    {glm::vec3{0.5f, 0.5f, 0.25f}, glm::vec3{1.0f, 1.0f, 1.0f}, {.0f, .0f}}
 };
 
-const std::array<uint16_t, 12> indices = {
+std::array<uint16_t, 12> kIndices = {
     0, 2, 3, 3, 1, 0,
-    4, 6, 7, 7, 5, 4,
+    4, 6, 7, 7, 5, 4
 };
 }  // namespace
 
@@ -72,10 +80,10 @@ VulkanRenderer::VulkanRenderer(SDL_Window* window) noexcept {
     quill::info(log, "Creating command buffers...");
     createCommandBuffers();
     quill::info(log, "Loading vertex data...");
-    loadDataOntoDevice(vertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
+    loadDataOntoDevice(kVertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
                        vertex_buffer_);
     quill::info(log, "Loading index data...");
-    loadDataOntoDevice(indices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
+    loadDataOntoDevice(kIndices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
                        index_buffer_);
     quill::info(log, "Creating uniform buffers...");
     createUniformBuffers();
@@ -360,7 +368,7 @@ void VulkanRenderer::recordCommandBuffer(uint32_t img_i) {
     vkCmdBindDescriptorSets(cmd_buf, VK_PIPELINE_BIND_POINT_GRAPHICS,
                             graphics_pipeline_.layout, 0, 1,
                             &descriptor_sets_[frame_i_], 0, nullptr);
-    vkCmdDrawIndexed(cmd_buf, static_cast<uint32_t>(indices.size()),
+    vkCmdDrawIndexed(cmd_buf, static_cast<uint32_t>(kIndices.size()),
                      1, 0, 0, 0);
     vkCmdEndRendering(cmd_buf);
 
@@ -463,11 +471,6 @@ bool VulkanRenderer::drawFrame() {
         return false;
     }
     assert(r == VK_SUCCESS);
-
-    if (framebuffer_resized_) {
-        framebuffer_resized_ = false;
-        recreateSwapchain();
-    }
 
     frame_i_ = (frame_i_ + 1) % kMaxFramesInFlight;
     return true;

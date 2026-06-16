@@ -1,6 +1,8 @@
 find_library(Graphics graphics)
 
 add_subdirectory(graphics)
+add_subdirectory(utils)
+
 add_library(App)
 target_sources(App
     PRIVATE
@@ -15,6 +17,7 @@ target_link_libraries(App
     PRIVATE
         SDL3
         Graphics
+        ReadFile
 )
 
 target_compile_options(App

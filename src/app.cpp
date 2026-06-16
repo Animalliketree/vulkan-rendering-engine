@@ -30,8 +30,6 @@ SDLWindow::SDLWindow() noexcept {
 }
 
 bool App::pollEvent(SDL_Event& event) noexcept {
-    const bool result = SDL_PollEvent(&event);
-    if (event.type == SDL_EVENT_WINDOW_RESIZED) renderer_.flagResized();
-    return result;
+    return SDL_PollEvent(&event);
 }
 }  // namespace app
