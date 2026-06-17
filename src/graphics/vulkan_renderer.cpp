@@ -56,7 +56,10 @@ std::array<uint16_t, 12> kIndices = {
 
 namespace graphics::vk_renderer {
 VulkanRenderer::VulkanRenderer(SDL_Window* window) noexcept {
+#ifdef _DEBUG
+    printf("Calling VulkanRenderer constructor\n");
     assert(window != nullptr);
+#endif
 
     quill::Logger* log = quill::simple_logger();
 
@@ -69,39 +72,27 @@ VulkanRenderer::VulkanRenderer(SDL_Window* window) noexcept {
         abort();
     }
 
-    quill::info(log, "Creating swapchain...");
     createSwapchain(nullptr);
-    quill::info(log, "Creating image views...");
     createImageViews();
-    quill::info(log, "Creating command pool...");
     createCommandPool();
-    quill::info(log, "Creating depth resources...");
     createDepthResources();
-    quill::info(log, "Creating command buffers...");
     createCommandBuffers();
-    quill::info(log, "Loading vertex data...");
-    loadDataOntoDevice(kVertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
-                       vertex_buffer_);
-    quill::info(log, "Loading index data...");
-    loadDataOntoDevice(kIndices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT,
-                       index_buffer_);
-    quill::info(log, "Creating uniform buffers...");
+    loadDataOntoDevice(kVertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, vertex_buffer_);
+    loadDataOntoDevice(kIndices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT, index_buffer_);
     createUniformBuffers();
-    quill::info(log, "Creating descriptor pool...");
     createDescriptorPool();
-    quill::info(log, "Creating descriptor set layout...");
     createDescriptorSetLayout();
-    quill::info(log, "Creating descriptor sets...");
     createDescriptorSets();
-    quill::info(log, "Creating graphics pipeline...");
     createGraphicsPipeline();
-    quill::info(log, "Creating synchronization objects...");
     createSyncObjects();
 
     cam_ = Camera{glm::vec3{2.0f}, glm::vec3{0.0f}, {0.0f, 0.0f, 1.0f}};
 }
 
 VulkanRenderer::~VulkanRenderer() noexcept {
+#ifdef _DEBUG
+    printf("Calling VulkanRenderer destructor\n");
+#endif
     vkDeviceWaitIdle(device_);
 
     vkDestroyImageView(device_, depth_image_.view, nullptr);
@@ -140,16 +131,18 @@ VulkanRenderer::~VulkanRenderer() noexcept {
     SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
 }
 
-void VulkanRenderer::copyBuffer(const VkBuffer& src, const VkBuffer& dst,
-                                const VkDeviceSize buffer_size) noexcept {
+void VulkanRenderer::copyBuffer(
+    const VkBuffer& src,
+    const VkBuffer& dst,
+    const VkDeviceSize buffer_size
+) noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::copyBuffer(src, dst, buffer_size)\n");
     assert(buffer_size > 0);
-
+#endif
     VkCommandBuffer cmd_buf;
     const VkBufferCopy copy_info{0, 0, buffer_size};
 
-    quill::Logger* log = quill::simple_logger();
-
-    quill::info(log, "Allocating command buffer...");
     const VkCommandBufferAllocateInfo alloc_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
         .pNext = nullptr,
@@ -175,24 +168,21 @@ void VulkanRenderer::copyBuffer(const VkBuffer& src, const VkBuffer& dst,
         .pSignalSemaphores = nullptr
     };
 
-    VkResult r = vkAllocateCommandBuffers(device_, &alloc_info, &cmd_buf);
-    assert(r == VK_SUCCESS);
-
-    quill::info(log, "Beginning command buffer recording...");
-    r = vkBeginCommandBuffer(cmd_buf, &begin_info);
-    assert(r == VK_SUCCESS);
-
-    quill::info(log, "Recording copy command...");
+#ifdef _DEBUG
+    assert(vkAllocateCommandBuffers(device_, &alloc_info, &cmd_buf) == VK_SUCCESS);
+    assert(vkBeginCommandBuffer(cmd_buf, &begin_info) == VK_SUCCESS);
+    vkCmdCopyBuffer(cmd_buf, src, dst, 1, &copy_info);
+    assert(vkEndCommandBuffer(cmd_buf) == VK_SUCCESS);
+    assert(vkQueueSubmit(graphics_queue_, 1, &submit_info, nullptr) == VK_SUCCESS);
+    assert(vkQueueWaitIdle(graphics_queue_) == VK_SUCCESS);
+#else
+    vkAllocateCommandBuffers(device_, &alloc_info, &cmd_buf);
+    vkBeginCommandBuffer(cmd_buf, &begin_info);
     vkCmdCopyBuffer(cmd_buf, src, dst, 1, &copy_info);
     vkEndCommandBuffer(cmd_buf);
-
-    quill::info(log, "Submitting to graphics queue...");
-    r = vkQueueSubmit(graphics_queue_, 1, &submit_info, nullptr);
-    assert(r == VK_SUCCESS);
-
-    quill::info(log, "Waiting for queue...");
-    r = vkQueueWaitIdle(graphics_queue_);
-    assert(r == VK_SUCCESS);
+    vkQueueSubmit(graphics_queue_, 1, &submit_info, nullptr);
+    vkQueueWaitIdle(graphics_queue_);
+#endif
 }
 
 template<typename T, size_t N>
@@ -201,52 +191,60 @@ void VulkanRenderer::loadDataOntoDevice(
     const VkBufferUsageFlags usage,
     BufferHandle& buf
 ) noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::loadDataOntoDevice(data, usage, buf)\n");
+#endif
     VkDeviceSize buffer_size = sizeof(data[0]) * data.size();
 
-    quill::Logger* log = quill::simple_logger();
-
-    quill::info(log, "Creating staging buffer...");
     BufferHandle staging_buf = createBuffer(buffer_size,
         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT
         | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
 
-    quill::info(log, "Creating target buffer...");
     buf = createBuffer(buffer_size,
         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT);
 
-    quill::info(log, "Moving data onto staging buffer...");
     void* mem;
-    VkResult r = vkMapMemory(device_, staging_buf.memory, staging_buf.offset,
-                       buffer_size, 0, &mem);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkMapMemory(device_, staging_buf.memory, staging_buf.offset, buffer_size, 0, &mem)
+        == VK_SUCCESS);
+#else
+    vkMapMemory(device_, staging_buf.memory, staging_buf.offset, buffer_size, 0, &mem);
+#endif
     SDL_memcpy(mem, data.data(), buffer_size);
     vkUnmapMemory(device_, staging_buf.memory);
 
-    quill::info(log, "Copying staging buffer onto target buffer...");
     copyBuffer(staging_buf.buffer, buf.buffer, buffer_size);
     vkDestroyBuffer(device_, staging_buf.buffer, nullptr);
     vkFreeMemory(device_, staging_buf.memory, nullptr);
 }
 
 void VulkanRenderer::recreateSwapchain() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::recreateSwapchain()\n");
+#endif
     vkDeviceWaitIdle(device_);
     createSwapchain(swapchain_.swapchain);
     createImageViews();
     createDepthResources();
 }
 
-void VulkanRenderer::transitionImageLayout(const VkImage& img,
-        const VkImageLayout old_layout, const VkImageLayout new_layout,
-        const VkAccessFlags2 src_access_mask,
-        const VkAccessFlags2 dst_access_mask,
-        const VkPipelineStageFlags2 src_stage_mask,
-        const VkPipelineStageFlags2 dst_stage_mask,
-        const VkImageAspectFlags aspect) {
+void VulkanRenderer::transitionImageLayout(
+    const VkImage& img,
+    const VkImageLayout old_layout,
+    const VkImageLayout new_layout,
+    const VkAccessFlags2 src_access_mask,
+    const VkAccessFlags2 dst_access_mask,
+    const VkPipelineStageFlags2 src_stage_mask,
+    const VkPipelineStageFlags2 dst_stage_mask,
+    const VkImageAspectFlags aspect
+) {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::transitionImageLayout()\n");
     assert(frame_i_ < command_buffers_.size()
            && command_buffers_[frame_i_] != nullptr);
-
+#endif
     const VkImageMemoryBarrier2 barrier{
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
         .pNext = nullptr,
@@ -277,11 +275,15 @@ void VulkanRenderer::transitionImageLayout(const VkImage& img,
 }
 
 void VulkanRenderer::recordCommandBuffer(uint32_t img_i) {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::recordCommandBuffer(img_i)\n");
+    assert(img_i < swapchain_.image_views.size());
+#endif
     const VkCommandBuffer& cmd_buf = command_buffers_[frame_i_];
     VkClearValue col_value;
-        col_value.color = {0.0f, 0.0f, 0.0f, 1.0f};
+    col_value.color = {0.0f, 0.0f, 0.0f, 1.0f};
     VkClearValue depth_value;
-        depth_value.depthStencil = {1.0f, 0};
+    depth_value.depthStencil = {1.0f, 0};
 
     constexpr VkCommandBufferBeginInfo begin_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
@@ -332,9 +334,11 @@ void VulkanRenderer::recordCommandBuffer(uint32_t img_i) {
     };
     const VkRect2D scissor = {VkOffset2D{0, 0}, swapchain_.extent};
 
-    VkResult r = vkBeginCommandBuffer(cmd_buf, &begin_info);
-    assert(r == VK_SUCCESS);
-
+#ifdef _DEBUG
+    assert(vkBeginCommandBuffer(cmd_buf, &begin_info) == VK_SUCCESS);
+#else
+    vkBeginCommandBuffer(cmd_buf, &begin_info);
+#endif
     transitionImageLayout(swapchain_.images[img_i],
         VK_IMAGE_LAYOUT_UNDEFINED,
         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, {},
@@ -380,14 +384,20 @@ void VulkanRenderer::recordCommandBuffer(uint32_t img_i) {
         VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT,
         VK_IMAGE_ASPECT_COLOR_BIT);
 
-    r = vkEndCommandBuffer(cmd_buf);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkEndCommandBuffer(cmd_buf) == VK_SUCCESS);
+#else
+    vkEndCommandBuffer(cmd_buf);
+#endif
 }
 
 using Time = std::chrono::system_clock::time_point;
 
 void VulkanRenderer::updateUniformBuffer(uint32_t img_idx) {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::updateUniformBuffer(img_idx)\n");
     assert(swapchain_.swapchain != nullptr);
+#endif
     const float aspect_ratio =
         static_cast<float>(swapchain_.extent.width)
         / static_cast<float>(swapchain_.extent.height);
@@ -396,8 +406,7 @@ void VulkanRenderer::updateUniformBuffer(uint32_t img_idx) {
     const float time = std::chrono::duration<float>(end - start_time_).count();
 
     ShaderData data{
-        .proj = glm::perspective(glm::radians(45.0f), aspect_ratio, 0.1f,
-                                 10.0f),
+        .proj = glm::perspective(glm::radians(45.0f), aspect_ratio, 0.1f, 10.0f),
         .view = glm::lookAt(cam_.pos, cam_.dir, cam_.up),
         .model = glm::rotate(glm::mat4(1.0f), time * glm::radians(90.0f),
                              glm::vec3(0.0f, 0.0f, 1.0f)),
@@ -405,24 +414,26 @@ void VulkanRenderer::updateUniformBuffer(uint32_t img_idx) {
 
     data.proj[1][1] *= -1;  // GLM assumes inverted axis so we flip it
 
-    SDL_memcpy(uniform_buffer_maps_[img_idx % kMaxFramesInFlight], &data,
-               sizeof(data));
+    SDL_memcpy(uniform_buffer_maps_[img_idx % kMaxFramesInFlight], &data, sizeof(data));
 }
 
 bool VulkanRenderer::drawFrame() {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::drawFrame()\n");
     assert(command_buffers_.size() == kMaxFramesInFlight);
     assert(uniform_buffers_.size() == kMaxFramesInFlight);
 
+    assert(vkWaitForFences(device_, 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX)
+        == VK_SUCCESS);
+    assert(vkResetFences(device_, 1, &draw_fences_[frame_i_])
+        == VK_SUCCESS);
+#else
+    vkWaitForFences(device_, 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX);
+    vkResetFences(device_, 1, &draw_fences_[frame_i_]);
+#endif
     uint32_t img_i;
-    VkResult r;
 
-    r = vkWaitForFences(device_, 1, &draw_fences_[frame_i_],
-                           VK_TRUE, UINT64_MAX);
-    assert(r == VK_SUCCESS);
-    r = vkResetFences(device_, 1, &draw_fences_[frame_i_]);
-    assert(r == VK_SUCCESS);
-
-    r = vkAcquireNextImageKHR(device_, swapchain_.swapchain, UINT64_MAX,
+    VkResult r = vkAcquireNextImageKHR(device_, swapchain_.swapchain, UINT64_MAX,
                                    sem_present_done_[frame_i_], nullptr,
                                    &img_i);
     if ((r & (VK_ERROR_OUT_OF_DATE_KHR | VK_SUBOPTIMAL_KHR)) != 0) {
@@ -455,17 +466,21 @@ bool VulkanRenderer::drawFrame() {
         .pResults = nullptr
     };
 
-    r = vkResetCommandBuffer(command_buffers_[frame_i_], 0);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkResetCommandBuffer(command_buffers_[frame_i_], 0) == VK_SUCCESS);
+#else
+    vkResetCommandBuffer(command_buffers_[frame_i_], 0);
+#endif
 
     updateUniformBuffer(img_i);
     recordCommandBuffer(img_i);
-    r = vkQueueSubmit(graphics_queue_, 1, &submit_info,
-                      draw_fences_[frame_i_]);
-    assert(r == VK_SUCCESS);
-
+#ifdef _DEBUG
+    assert(vkQueueSubmit(graphics_queue_, 1, &submit_info, draw_fences_[frame_i_])
+        == VK_SUCCESS);
+#else
+    vkQueueSubmit(graphics_queue_, 1, &submit_info, draw_fences_[frame_i_]);
+#endif
     r = vkQueuePresentKHR(graphics_queue_, &present_info);
-    assert(r == VK_SUCCESS);
     if ((r & (VK_ERROR_OUT_OF_DATE_KHR | VK_SUBOPTIMAL_KHR)) != 0) {
         recreateSwapchain();
         return false;

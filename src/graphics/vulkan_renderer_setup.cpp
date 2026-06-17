@@ -27,6 +27,9 @@ constexpr char kProjectRoot[] = "/home/arboivin/alix-baque/maison/projets/voxel-
 const char kShaderFile[] = "/appdata/graphics.spv";
 
 VkExtent2D chooseSwapExtent(const VkSurfaceCapabilitiesKHR cap) noexcept {
+#ifdef _DEBUG
+    printf("Calling function chooseSwapExtent(cap)\n");
+#endif
     if (cap.currentExtent.width != UINT32_MAX)
         return cap.currentExtent;
     else return {
@@ -37,10 +40,13 @@ VkExtent2D chooseSwapExtent(const VkSurfaceCapabilitiesKHR cap) noexcept {
     };
 }
 
-VkSurfaceFormatKHR chooseFromList(const std::vector<VkSurfaceFormatKHR> fmts)
-noexcept {
+VkSurfaceFormatKHR chooseFromList(
+    const std::vector<VkSurfaceFormatKHR> fmts
+) noexcept {
+#ifdef _DEBUG
+    printf("Calling function chooseFromList(fmts)\n");
     assert(fmts.size() > 0);
-
+#endif
     const VkFormat kDesiredFmt = VK_FORMAT_B8G8R8A8_SRGB;
     for (VkSurfaceFormatKHR format : fmts) {
         if (format.format == kDesiredFmt) return format;
@@ -49,8 +55,12 @@ noexcept {
     return fmts[0];
 }
 
-VkPresentModeKHR chooseFromList(const std::vector<VkPresentModeKHR> modes)
-noexcept {
+VkPresentModeKHR chooseFromList(
+    const std::vector<VkPresentModeKHR> modes
+) noexcept {
+#ifdef _DEBUG
+    printf("Calling function chooseFromList(modes)\n");
+#endif
     assert(modes.size() > 0);
 
     const VkPresentModeKHR kDesiredMode = VK_PRESENT_MODE_MAILBOX_KHR;
@@ -63,10 +73,14 @@ noexcept {
 }  // namespace
 
 namespace graphics::vk_renderer {
-VkImageView VulkanRenderer::createImageView(const VkImage& img,
-                                            const VkFormat fmt,
-                                            const VkImageAspectFlags aspect)
-noexcept {
+VkImageView VulkanRenderer::createImageView(
+    const VkImage& img,
+    const VkFormat fmt,
+    const VkImageAspectFlags aspect
+) noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createImageView(img, fmt, aspect)\n");
+#endif
     VkImageView view;
 
     const VkImageViewCreateInfo info{
@@ -82,11 +96,18 @@ noexcept {
         },
         .subresourceRange = {aspect, 0, 1, 0, 1}
     };
+#ifdef _DEBUG
+    assert(vkCreateImageView(device_, &info, nullptr, &view) == VK_SUCCESS);
+#else
     vkCreateImageView(device_, &info, nullptr, &view);
+#endif
     return view;
 }
 
 void VulkanRenderer::createImageViews() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createImageViews()\n");
+#endif
     for (VkImageView view : swapchain_.image_views)
         vkDestroyImageView(device_, view, nullptr);
     swapchain_.image_views.clear();
@@ -100,27 +121,45 @@ void VulkanRenderer::createImageViews() noexcept {
 }
 
 void VulkanRenderer::createSwapchain(VkSwapchainKHR old_swapchain) noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createSwapchain(old_swapchain)\n");
     assert(surface_ != nullptr);
 
     VkSurfaceCapabilitiesKHR caps;
+    assert(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device_, surface_, &caps)
+        == VK_SUCCESS);
+
+    uint32_t num_fmts;
+    assert(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_, surface_, &num_fmts, nullptr)
+        == VK_SUCCESS);
+    std::vector<VkSurfaceFormatKHR> fmts(num_fmts);
+    assert(vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_, surface_, &num_fmts, fmts.data())
+        == VK_SUCCESS);
+
+    uint32_t num_pms;
+    assert(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_, surface_, &num_pms, nullptr)
+        == VK_SUCCESS);
+    std::vector<VkPresentModeKHR> pms(num_pms);
+    assert(vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_, surface_, &num_pms,
+                                                     pms.data())
+        == VK_SUCCESS);
+#else
+    VkSurfaceCapabilitiesKHR caps;
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device_, surface_, &caps);
+
+    uint32_t num_fmts;
+    vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_, surface_, &num_fmts, nullptr);
+    std::vector<VkSurfaceFormatKHR> fmts(num_fmts);
+    vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_, surface_, &num_fmts, fmts.data());
+
+    uint32_t num_pms;
+    vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_, surface_, &num_pms, nullptr);
+    std::vector<VkPresentModeKHR> pms(num_pms);
+    vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_, surface_, &num_pms, pms.data());
+#endif
     const uint32_t min_images = caps.maxImageCount > 0
         ? std::min(caps.minImageCount + 1, caps.maxImageCount)
         : caps.minImageCount + 1;
-
-    uint32_t num_fmts;
-    vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_, surface_, &num_fmts,
-                                         nullptr);
-    std::vector<VkSurfaceFormatKHR> fmts(num_fmts);
-    vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device_, surface_, &num_fmts,
-                                         fmts.data());
-
-    uint32_t num_pms;
-    vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_, surface_,
-                                              &num_pms, nullptr);
-    std::vector<VkPresentModeKHR> pms(num_pms);
-    vkGetPhysicalDeviceSurfacePresentModesKHR(physical_device_, surface_,
-                                              &num_pms, pms.data());
 
     const VkSurfaceFormatKHR format = chooseFromList(fmts);
 
@@ -144,23 +183,37 @@ void VulkanRenderer::createSwapchain(VkSwapchainKHR old_swapchain) noexcept {
         .clipped = VK_TRUE,
         .oldSwapchain = old_swapchain};
 
-    VkResult r = vkCreateSwapchainKHR(device_, &swapchain_info, nullptr,
-                                      &swapchain_.swapchain);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreateSwapchainKHR(device_, &swapchain_info, nullptr,
+                                      &swapchain_.swapchain) == VK_SUCCESS);
 
-    vkDestroySwapchainKHR(device_, old_swapchain, nullptr);
-
-    swapchain_.extent = swapchain_info.imageExtent;
-    swapchain_.format = format;
+    uint32_t num_imgs;
+    assert(vkGetSwapchainImagesKHR(device_, swapchain_.swapchain, &num_imgs, nullptr)
+        == VK_SUCCESS);
+    swapchain_.images.resize(num_imgs);
+    assert(vkGetSwapchainImagesKHR(device_, swapchain_.swapchain, &num_imgs,
+                                   swapchain_.images.data())
+        == VK_SUCCESS);
+#else
+    vkCreateSwapchainKHR(device_, &swapchain_info, nullptr, &swapchain_.swapchain);
 
     uint32_t num_imgs;
     vkGetSwapchainImagesKHR(device_, swapchain_.swapchain, &num_imgs, nullptr);
     swapchain_.images.resize(num_imgs);
     vkGetSwapchainImagesKHR(device_, swapchain_.swapchain, &num_imgs,
                             swapchain_.images.data());
+#endif
+
+    vkDestroySwapchainKHR(device_, old_swapchain, nullptr);
+
+    swapchain_.extent = swapchain_info.imageExtent;
+    swapchain_.format = format;
 }
 
 void VulkanRenderer::createDescriptorPool() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createDescriptorPool()\n");
+#endif
     const VkDescriptorPoolSize size{
         .type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
         .descriptorCount = kMaxFramesInFlight
@@ -174,12 +227,18 @@ void VulkanRenderer::createDescriptorPool() noexcept {
         .pPoolSizes = &size
     };
 
-    VkResult r = vkCreateDescriptorPool(device_, &create_info, nullptr,
-                                        &descriptor_pool_);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreateDescriptorPool(device_, &create_info, nullptr, &descriptor_pool_)
+        == VK_SUCCESS);
+#else
+    vkCreateDescriptorPool(device_, &create_info, nullptr, &descriptor_pool_);
+#endif
 }
 
 void VulkanRenderer::createDescriptorSetLayout() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createDescriptorSetLayout()\n");
+#endif
     constexpr VkDescriptorSetLayoutBinding ubo_binding{
         .binding = 0,
         .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
@@ -195,15 +254,19 @@ void VulkanRenderer::createDescriptorSetLayout() noexcept {
         .pBindings = &ubo_binding
     };
 
-    VkResult r = vkCreateDescriptorSetLayout(device_, &create_info, nullptr,
-                                       &descriptor_set_layout_);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreateDescriptorSetLayout(device_, &create_info, nullptr, &descriptor_set_layout_)
+        == VK_SUCCESS);
+#else
+    vkCreateDescriptorSetLayout(device_, &create_info, nullptr, &descriptor_set_layout_);
+#endif
 }
 
 void VulkanRenderer::createDescriptorSets() noexcept {
+#ifdef _DEBUG
     assert(descriptor_pool_ != nullptr);
     assert(uniform_buffers_.size() == kMaxFramesInFlight);
-
+#endif
     std::vector<VkDescriptorSetLayout> layouts(kMaxFramesInFlight,
                                                descriptor_set_layout_);
 
@@ -215,10 +278,12 @@ void VulkanRenderer::createDescriptorSets() noexcept {
         .pSetLayouts = layouts.data()
     };
     descriptor_sets_.resize(kMaxFramesInFlight);
-    VkResult r = vkAllocateDescriptorSets(device_, &alloc_info,
-                                          descriptor_sets_.data());
-    assert(r == VK_SUCCESS);
-    if (r != VK_SUCCESS) abort();
+#ifdef _DEBUG
+    assert(vkAllocateDescriptorSets(device_, &alloc_info, descriptor_sets_.data())
+        == VK_SUCCESS);
+#else
+    vkAllocateDescriptorSets(device_, &alloc_info, descriptor_sets_.data());
+#endif
 
     for (uint32_t i = 0; i < kMaxFramesInFlight; i++) {
         const VkDescriptorBufferInfo buf_info{
@@ -248,6 +313,9 @@ void VulkanRenderer::createDescriptorSets() noexcept {
 VkShaderModule VulkanRenderer::createShaderModule(
     const std::vector<char>& code
 ) noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createShaderModule\n");
+#endif
     VkShaderModule mod;
 
     const VkShaderModuleCreateInfo module_info{
@@ -257,12 +325,19 @@ VkShaderModule VulkanRenderer::createShaderModule(
         .codeSize = code.size() * sizeof(char),
         .pCode = reinterpret_cast<const uint32_t*>(code.data())
     };
-    VkResult r = vkCreateShaderModule(device_, &module_info, nullptr, &mod);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreateShaderModule(device_, &module_info, nullptr, &mod)
+        == VK_SUCCESS);
+#else
+    vkCreateShaderModule(device_, &module_info, nullptr, &mod);
+#endif
     return mod;
 }
 
 VkPipelineLayout VulkanRenderer::createGraphicsPipelineLayout() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createGraphicsPipelineLayout()\n");
+#endif
     VkPipelineLayout layout;
 
     const VkPipelineLayoutCreateInfo layout_info{
@@ -274,23 +349,30 @@ VkPipelineLayout VulkanRenderer::createGraphicsPipelineLayout() noexcept {
         .pushConstantRangeCount = 0,
         .pPushConstantRanges = nullptr
     };
-    VkResult r = vkCreatePipelineLayout(device_, &layout_info, nullptr,
-                                        &layout);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreatePipelineLayout(device_, &layout_info, nullptr, &layout)
+        == VK_SUCCESS);
+#else
+    vkCreatePipelineLayout(device_, &layout_info, nullptr, &layout);
+#endif
     return layout;
 }
 
 void VulkanRenderer::createGraphicsPipeline() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createGraphicsPipeline()\n");
+#endif
     const std::vector<char> code =
         readFile(std::string(kProjectRoot) + "/" + kShaderFile);
     const VkShaderModule shader_module = createShaderModule(code);
 
     const auto binding_description = Vertex::getBindingDescription();
     const auto attribute_descriptions = Vertex::getAttributeDescription();
-    const VkViewport viewport{0.0f, 0.0f,
-                        static_cast<float>(swapchain_.extent.width),
-                        static_cast<float>(swapchain_.extent.height),
-                        0.0f, 1.0f};
+    const VkViewport viewport{
+        0.0f, 0.0f,
+        static_cast<float>(swapchain_.extent.width),
+        static_cast<float>(swapchain_.extent.height),
+        0.0f, 1.0f};
     const VkRect2D scissor{{0, 0}, swapchain_.extent};
 
     std::vector<VkPipelineShaderStageCreateInfo> stage_info;
@@ -427,14 +509,21 @@ void VulkanRenderer::createGraphicsPipeline() noexcept {
         .basePipelineIndex = -1
     };
 
-    VkResult r = vkCreateGraphicsPipelines(device_, nullptr, 1, &pipeline_info,
-                                     nullptr, &graphics_pipeline_.pipeline);
-    assert(r == VK_SUCCESS);
-
+#ifdef _DEBUG
+    assert(vkCreateGraphicsPipelines(device_, nullptr, 1, &pipeline_info,
+                                     nullptr, &graphics_pipeline_.pipeline)
+        == VK_SUCCESS);
+#else
+    vkCreateGraphicsPipelines(device_, nullptr, 1, &pipeline_info,
+                              nullptr, &graphics_pipeline_.pipeline);
+#endif
     graphics_pipeline_.shader_module = shader_module;
 }
 
 void VulkanRenderer::createUniformBuffers() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createUniformBuffers()\n");
+#endif
     if (!uniform_buffers_.empty()) {
         for (BufferHandle buf : uniform_buffers_) {
             vkDestroyBuffer(device_, buf.buffer, nullptr);
@@ -453,24 +542,39 @@ void VulkanRenderer::createUniformBuffers() noexcept {
             VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
         uniform_buffers_.emplace_back(std::move(buf));
         void* data;
+#ifdef _DEBUG
+        assert(vkMapMemory(device_, uniform_buffers_[i].memory,
+                    uniform_buffers_[i].offset, buf_size, 0, &data)
+            == VK_SUCCESS);
+#else
         vkMapMemory(device_, uniform_buffers_[i].memory,
                     uniform_buffers_[i].offset, buf_size, 0, &data);
+#endif
         uniform_buffer_maps_.emplace_back(std::move(data));
     }
 }
 
 void VulkanRenderer::createCommandPool() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createCommandPool()\n");
+#endif
     const VkCommandPoolCreateInfo pool_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         .pNext = nullptr,
         .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
         .queueFamilyIndex = graphics_qf_idx_
     };
-    VkResult r = vkCreateCommandPool(device_, &pool_info, nullptr, &command_pool_);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreateCommandPool(device_, &pool_info, nullptr, &command_pool_) == VK_SUCCESS);
+#else
+    vkCreateCommandPool(device_, &pool_info, nullptr, &command_pool_);
+#endif
 }
 
 void VulkanRenderer::createDepthResources() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createDepthResources()\n");
+#endif
     const std::vector<VkFormat> candidates = {
         VK_FORMAT_D32_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT,
         VK_FORMAT_D24_UNORM_S8_UINT
@@ -505,9 +609,11 @@ void VulkanRenderer::createDepthResources() noexcept {
         .pQueueFamilyIndices = &queue_i,
         .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED
     };
-    VkResult r = vkCreateImage(device_, &img_info, nullptr,
-                               &depth_image_.image);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkCreateImage(device_, &img_info, nullptr, &depth_image_.image) == VK_SUCCESS);
+#else
+    vkCreateImage(device_, &img_info, nullptr, &depth_image_.image);
+#endif
 
     VkMemoryRequirements mem_req;
     vkGetImageMemoryRequirements(device_, depth_image_.image, &mem_req);
@@ -521,17 +627,23 @@ void VulkanRenderer::createDepthResources() noexcept {
             | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
     };
 
-    r = vkAllocateMemory(device_, &alloc_info, nullptr, &depth_image_.memory);
-    assert(r == VK_SUCCESS);
-    r = vkBindImageMemory(device_, depth_image_.image, depth_image_.memory, 0);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkAllocateMemory(device_, &alloc_info, nullptr, &depth_image_.memory) == VK_SUCCESS);
+    assert(vkBindImageMemory(device_, depth_image_.image, depth_image_.memory, 0) == VK_SUCCESS);
+#else
+    vkAllocateMemory(device_, &alloc_info, nullptr, &depth_image_.memory);
+    vkBindImageMemory(device_, depth_image_.image, depth_image_.memory, 0);
+#endif
     depth_image_.view = createImageView(depth_image_.image,
                                         depth_image_.format,
                                         VK_IMAGE_ASPECT_DEPTH_BIT);
 }
 
 void VulkanRenderer::createCommandBuffers() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createCommandBuffers()\n");
     assert(command_buffers_.empty());
+#endif
 
     command_buffers_.resize(kMaxFramesInFlight);
     const VkCommandBufferAllocateInfo alloc_info{
@@ -542,15 +654,20 @@ void VulkanRenderer::createCommandBuffers() noexcept {
         .commandBufferCount = static_cast<uint32_t>(command_buffers_.size())
     };
 
-    VkResult r = vkAllocateCommandBuffers(device_, &alloc_info,
-                                          command_buffers_.data());
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkAllocateCommandBuffers(device_, &alloc_info, command_buffers_.data()) == VK_SUCCESS);
+#else
+    vkAllocateCommandBuffers(device_, &alloc_info, command_buffers_.data());
+#endif
 }
 
 void VulkanRenderer::createSyncObjects() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createSyncObjects()\n");
     assert(sem_present_done_.empty()
-           && sem_render_done_.empty() && draw_fences_.empty());
-
+           && sem_render_done_.empty()
+           && draw_fences_.empty());
+#endif
     constexpr VkSemaphoreCreateInfo sem_info{
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO,
         .pNext = nullptr,
@@ -562,23 +679,28 @@ void VulkanRenderer::createSyncObjects() noexcept {
         .flags = VK_FENCE_CREATE_SIGNALED_BIT
     };
 
-    VkResult r;
-
     for (uint32_t i = 0; i < swapchain_.images.size(); i++) {
         VkSemaphore sem;
-        r = vkCreateSemaphore(device_, &sem_info, nullptr, &sem);
-        assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+        assert(vkCreateSemaphore(device_, &sem_info, nullptr, &sem) == VK_SUCCESS);
+#else
+        vkCreateSemaphore(device_, &sem_info, nullptr, &sem);
+#endif
         sem_render_done_.push_back(sem);
     }
 
     for (uint32_t i = 0; i < kMaxFramesInFlight; i++) {
         VkSemaphore sem;
         VkFence fence;
-        r = vkCreateSemaphore(device_, &sem_info, nullptr, &sem);
-        assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+        assert(vkCreateSemaphore(device_, &sem_info, nullptr, &sem) == VK_SUCCESS);
         sem_present_done_.push_back(sem);
-        r = vkCreateFence(device_, &fence_info, nullptr, &fence);
-        assert(r == VK_SUCCESS);
+        assert(vkCreateFence(device_, &fence_info, nullptr, &fence) == VK_SUCCESS);
+#else
+        vkCreateSemaphore(device_, &sem_info, nullptr, &sem);
+        sem_present_done_.push_back(sem);
+        vkCreateFence(device_, &fence_info, nullptr, &fence);
+#endif
         draw_fences_.push_back(fence);
     }
 
@@ -591,6 +713,9 @@ BufferHandle VulkanRenderer::createBuffer(
     const VkMemoryPropertyFlags props,
     const VkBufferUsageFlags usage
 ) noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanRenderer::createBuffer\n");
+#endif
     BufferHandle buf;
     const VkBufferCreateInfo info{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
@@ -602,9 +727,12 @@ BufferHandle VulkanRenderer::createBuffer(
         .queueFamilyIndexCount = 0,
         .pQueueFamilyIndices = nullptr
     };
-    VkResult r = vkCreateBuffer(device_, &info, nullptr, &buf.buffer);
-    assert(r == VK_SUCCESS);
 
+#ifdef _DEBUG
+    assert(vkCreateBuffer(device_, &info, nullptr, &buf.buffer) == VK_SUCCESS);
+#else
+    vkCreateBuffer(device_, &info, nullptr, &buf.buffer);
+#endif
     VkMemoryRequirements mem_req;
     vkGetBufferMemoryRequirements(device_, buf.buffer, &mem_req);
 
@@ -614,11 +742,13 @@ BufferHandle VulkanRenderer::createBuffer(
         .allocationSize = mem_req.size,
         .memoryTypeIndex = findMemoryType(mem_req.memoryTypeBits, props)
     };
-    r = vkAllocateMemory(device_, &alloc_info, nullptr, &buf.memory);
-    assert(r == VK_SUCCESS);
-
-    r = vkBindBufferMemory(device_, buf.buffer, buf.memory, buf.offset);
-    assert(r == VK_SUCCESS);
+#ifdef _DEBUG
+    assert(vkAllocateMemory(device_, &alloc_info, nullptr, &buf.memory) == VK_SUCCESS);
+    assert(vkBindBufferMemory(device_, buf.buffer, buf.memory, buf.offset) == VK_SUCCESS);
+#else
+    vkAllocateMemory(device_, &alloc_info, nullptr, &buf.memory);
+    vkBindBufferMemory(device_, buf.buffer, buf.memory, buf.offset);
+#endif
     return buf;
 }
 }  // namespace graphics::vk_renderer

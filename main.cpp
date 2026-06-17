@@ -18,20 +18,24 @@
 #include "src/app.hpp"
 
 int main() {
+#ifdef _DEBUG
+    printf("Calling main()\n");
+#endif
     quill::Logger* logger = quill::simple_logger();
 
     try {
-        Renderer app(logger);
+        app::App application;
+
+        float delta_time = 0.0f;
 
         bool done = false;
-        float delta_time = 0.0f;
         while (!done) {
             SDL_Event event;
             const std::chrono::time_point kStartTime
                 = std::chrono::high_resolution_clock::now();
             quill::info(logger, "FPS: {}", 1 / delta_time);
 
-            while (app.pollEvent(event)) {
+            while (application.pollEvent(event)) {
                 switch (event.type) {
                 case SDL_EVENT_QUIT:
                     done = true;
@@ -41,7 +45,7 @@ int main() {
                 }
             }
 
-            app.drawFrame();
+            application.drawFrame();
 
             std::chrono::time_point end_time
                 = std::chrono::high_resolution_clock::now();
