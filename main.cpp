@@ -16,6 +16,7 @@
 #include <exception>
 
 #include "src/app.hpp"
+#include "src/graphics/vulkan_renderer.hpp"
 
 int main() {
 #ifdef _DEBUG
@@ -25,6 +26,7 @@ int main() {
 
     try {
         app::App application;
+        graphics::vk_renderer::VulkanRenderer renderer(application);
 
         float delta_time = 0.0f;
 
@@ -45,7 +47,7 @@ int main() {
                 }
             }
 
-            application.drawFrame();
+            renderer.drawFrame();
 
             std::chrono::time_point end_time
                 = std::chrono::high_resolution_clock::now();

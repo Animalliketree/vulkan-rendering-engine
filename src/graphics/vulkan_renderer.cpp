@@ -32,6 +32,8 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/trigonometric.hpp>
 
+#include "../../src/app.hpp"
+
 
 namespace {
 using Vertex = graphics::vk_renderer::Vertex;
@@ -54,23 +56,15 @@ std::array<uint16_t, 12> kIndices = {
 };
 }  // namespace
 
+typedef VkSurfaceKHR (*CreateSurface)(VkInstance);
+
 namespace graphics::vk_renderer {
-VulkanRenderer::VulkanRenderer(SDL_Window* window) noexcept {
+VulkanRenderer::VulkanRenderer(app::App& platform) noexcept {
 #ifdef _DEBUG
     printf("Calling VulkanRenderer constructor\n");
-    assert(window != nullptr);
 #endif
 
-    quill::Logger* log = quill::simple_logger();
-
-    quill::info(log, "Creating surface...");
-    bool success = SDL_Vulkan_CreateSurface(window, instance_,
-                                            nullptr, &surface_);
-    if (!success) {
-        quill::info(log, "Failed to create Vulkan surface: {}",
-                    SDL_GetError());
-        abort();
-    }
+    surface_ = platform.createVulkanSurface(instance_);
 
     createSwapchain(nullptr);
     createImageViews();

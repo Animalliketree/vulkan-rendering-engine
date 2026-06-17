@@ -4,35 +4,21 @@
 #define SRC_APP_HPP_
 
 #include <SDL3/SDL.h>
-
-#include "graphics/vulkan_renderer.hpp"
+#include <volk.h>
 
 namespace app {
-class SDLWindow {
- protected:
-    SDLWindow() noexcept;
-    SDLWindow(const SDLWindow&) = delete;
-    SDLWindow& operator=(const SDLWindow&) = delete;
-
-    ~SDLWindow() noexcept {
-        SDL_DestroyWindow(window_);
-        SDL_Quit();
-    }
-
-    SDL_Window* window_;
-};
-
-class App : private SDLWindow {
+class App {
  public:
-    explicit App() noexcept : renderer_(window_) {}
+    App() noexcept;
     App(const App&) = delete;
+    ~App() noexcept;
     App& operator=(const App&) = delete;
 
+    VkSurfaceKHR createVulkanSurface(VkInstance) noexcept;
     bool pollEvent(SDL_Event& event) noexcept;
-    inline void drawFrame() { renderer_.drawFrame(); }
 
  private:
-    graphics::vk_renderer::VulkanRenderer renderer_;
+    SDL_Window* window_;
 };
 }  // namespace app
 

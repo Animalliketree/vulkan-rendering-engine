@@ -39,7 +39,7 @@ bool validationLayersSupported() {
         quill::info(log, "Checking layer: {}", target);
         bool layer_available = false;
         for (VkLayerProperties layer : layer_props) {
-            if (SDL_strcmp(target, layer.layerName) == 0) {
+            if (strcmp(target, layer.layerName) == 0) {
                 layer_available = true;
                 break;
             }
@@ -80,9 +80,9 @@ std::vector<const char*> getInstanceExtensions() {
     uint32_t num_extensions;
     const char** extensions;
     num_extensions = num_instance_extensions;
-    extensions = (const char**)(SDL_malloc(
+    extensions = (const char**)(malloc(
         num_extensions * sizeof(const char*)));
-    SDL_memcpy(&extensions[0], instance_extensions,
+    memcpy(&extensions[0], instance_extensions,
         num_instance_extensions * sizeof(const char*));
 
     std::vector<const char*> ext_vec;
@@ -94,7 +94,7 @@ std::vector<const char*> getInstanceExtensions() {
     ext_vec.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
 #endif
 
-    SDL_free(extensions);
+    free(extensions);
     return ext_vec;
 }
 

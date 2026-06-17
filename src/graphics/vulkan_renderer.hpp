@@ -23,6 +23,7 @@
 #include <glm/glm.hpp>
 
 #include "../../src/graphics/vulkan_context.hpp"
+#include "../../src/app.hpp"
 
 namespace graphics::vk_renderer {
 struct ShaderData {
@@ -85,8 +86,12 @@ struct Camera {
 };
 
 class VulkanRenderer : private graphics::vulkan::VulkanContext {
+
+    typedef VkSurfaceKHR (*CreateSurface)(VkInstance);
+
  public:
-    explicit VulkanRenderer(SDL_Window* window) noexcept;
+    VulkanRenderer() = delete;
+    explicit VulkanRenderer(app::App& platform) noexcept;
     ~VulkanRenderer() noexcept;
 
     bool drawFrame();
