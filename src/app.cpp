@@ -17,6 +17,9 @@ constexpr uint32_t kWindowHeight = 600;
 
 namespace app {
 SDLWindow::SDLWindow() noexcept {
+#ifdef _DEBUG
+    printf("Calling SDLWindow constructor\n");
+#endif
     SDL_SetAppMetadata(kAppTitle, "0.0.1", "");
     SDL_Init(SDL_INIT_VIDEO);
     window_ = SDL_CreateWindow(kAppTitle, kWindowWidth, kWindowHeight,
@@ -30,6 +33,9 @@ SDLWindow::SDLWindow() noexcept {
 }
 
 bool App::pollEvent(SDL_Event& event) noexcept {
+#ifdef _DEBUG
+    printf("Calling method App::pollEvent(event)\n");
+#endif
     return SDL_PollEvent(&event);
 }
 }  // namespace app

@@ -22,7 +22,7 @@
 #include <vector>
 
 namespace {
-#ifndef NDEBUG
+#ifdef _DEBUG
 const std::vector<char const*> kValidationLayers = {
     "VK_LAYER_KHRONOS_validation"
 };
@@ -68,6 +68,10 @@ const std::vector<const char*> kRequiredDeviceExtensions = {
 };
 
 std::vector<const char*> getInstanceExtensions() {
+#ifdef _DEBUG
+    printf("Calling function getInstanceExtensions()\n");
+#endif
+
     uint32_t num_instance_extensions;
     const char* const* instance_extensions = SDL_Vulkan_GetInstanceExtensions(
         &num_instance_extensions);
@@ -86,7 +90,7 @@ std::vector<const char*> getInstanceExtensions() {
         ext_vec.push_back(extensions[i]);
     }
 
-#ifndef NDEBUG
+#ifdef _DEBUG
     ext_vec.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
 #endif
 
@@ -95,6 +99,9 @@ std::vector<const char*> getInstanceExtensions() {
 }
 
 bool evaluatePhysicalDeviceProperties(VkPhysicalDevice device) {
+#ifdef _DEBUG
+    printf("Calling function evaluatePhysicalDeviceProperties(VkPhysicalDevice device)\n");
+#endif
     assert(device != nullptr);
 
     VkPhysicalDeviceProperties props;
@@ -104,15 +111,22 @@ bool evaluatePhysicalDeviceProperties(VkPhysicalDevice device) {
 }
 
 bool evaluateDeviceExtensions(VkPhysicalDevice device) {
+#ifdef _DEBUG
+    printf("Calling function evaluateDeviceExtensions(VkPhysicalDevice device)\n");
     assert(device != nullptr);
-    VkResult r;
 
     uint32_t num_ext = 0;
-    r = vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, nullptr);
-    assert(r == VK_SUCCESS);
+    assert(vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, nullptr)
+        == VK_SUCCESS);
+    std::vector<VkExtensionProperties> extensions(num_ext);
+    assert(vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, extensions.data())
+        == VK_SUCCESS);
+#else
+    uint32_t num_ext = 0;
+    vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, nullptr);
     std::vector<VkExtensionProperties> extensions(num_ext);
     vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, extensions.data());
-    assert(r == VK_SUCCESS);
+#endif
 
     for (const char* extension : kRequiredDeviceExtensions) {
         bool available = false;
@@ -132,7 +146,10 @@ bool evaluateDeviceExtensions(VkPhysicalDevice device) {
 }
 
 bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
+#ifdef _DEBUG
+    printf("Calling function evaluatePhysicalDeviceFeatures(VkPhysicalDevice device)\n");
     assert(device != nullptr);
+#endif
 
     VkPhysicalDeviceRayTracingPipelineFeaturesKHR rt_feats{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR,
@@ -141,13 +158,13 @@ bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
         .rayTracingPipelineShaderGroupHandleCaptureReplay = VK_FALSE,
         .rayTracingPipelineShaderGroupHandleCaptureReplayMixed = VK_FALSE,
         .rayTracingPipelineTraceRaysIndirect = VK_TRUE,
-        .rayTraversalPrimitiveCulling = VK_FALSE};
-
+        .rayTraversalPrimitiveCulling = VK_FALSE
+    };
     VkPhysicalDeviceExtendedDynamicStateFeaturesEXT dynamic_state_features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT,
         .pNext = &rt_feats,
-        .extendedDynamicState = VK_TRUE};
-
+        .extendedDynamicState = VK_TRUE
+    };
     VkPhysicalDeviceVulkan13Features vk_1_3_features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
         .pNext = &dynamic_state_features,
@@ -167,7 +184,6 @@ bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
         .shaderIntegerDotProduct = VK_FALSE,
         .maintenance4 = VK_FALSE
     };
-
     VkPhysicalDeviceFeatures2 features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
         .pNext = &vk_1_3_features,
@@ -184,31 +200,33 @@ bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
 
 namespace graphics::vulkan {
 VulkanContext::VulkanContext() noexcept {
+#ifdef _DEBUG
+    printf("Calling VulkanContext constructor\n");
+#endif
     VkResult r = volkInitialize();
     if (r != VK_SUCCESS) abort();
 
-    quill::Logger* log = quill::simple_logger();
-
-    quill::info(log, "Creating instance...");
     createInstance();
-    quill::info(log, "Loading Volk...");
     volkLoadInstance(instance_);
-    quill::info(log, "Selecting physical device...");
     selectPhysicalDevice();
-    quill::info(log, "Creating logical device...");
     createLogicalDevice();
-    quill::info(log, "Getting graphics queue...");
     vkGetDeviceQueue(device_, graphics_qf_idx_, 0, &graphics_queue_);
-    quill::info(log, "Finished initializing device!");
+    assert(graphics_queue_ != nullptr);
 }
 
 VulkanContext::~VulkanContext() noexcept {
+#ifdef _DEBUG
+    printf("Calling VulkanContext destructor\n");
+#endif
     vkDestroyDevice(device_, nullptr);
     vkDestroyInstance(instance_, nullptr);
 }
 
 // Issue with NDEBUG: Core dumps from vkCreateInstance but not caused here.
 void VulkanContext::createInstance() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanContext::createInstance()\n");
+#endif
     const VkApplicationInfo app_info{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pNext = nullptr,
@@ -219,11 +237,7 @@ void VulkanContext::createInstance() noexcept {
         .apiVersion = VK_API_VERSION_1_4
     };
 
-    VkResult r;
-    quill::Logger* log = quill::simple_logger();
-
     // Handle extensions
-    quill::info(log, "Getting instance extensions...");
     std::vector<const char*> extensions = getInstanceExtensions();
 
     VkInstanceCreateInfo instance_info{
@@ -237,30 +251,36 @@ void VulkanContext::createInstance() noexcept {
         .ppEnabledExtensionNames = extensions.data()
     };
 
-#ifndef NDEBUG
+#ifdef _DEBUG
     if (validationLayersSupported()) {
         instance_info.enabledLayerCount =
             static_cast<uint32_t>(kValidationLayers.size());
         instance_info.ppEnabledLayerNames = kValidationLayers.data();
     }
-#endif
 
-    quill::info(log, "Creating instance...");
-    r = vkCreateInstance(&instance_info, nullptr, &instance_);
-    if (r != VK_SUCCESS) abort();
+    assert(vkCreateInstance(&instance_info, nullptr, &instance_) == VK_SUCCESS);
+#else
+    vkCreateInstance(&instance_info, nullptr, &instance_);
+#endif
 }
 
 void VulkanContext::selectPhysicalDevice() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanContext::selectPhysicalDevice()\n");
     assert(instance_ != nullptr);
 
-    VkResult r;
     uint32_t num_devices = 0;
-    r = vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr);
-    assert(r == VK_SUCCESS);
+    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr) == VK_SUCCESS);
     if (num_devices < 1) abort();
     std::vector<VkPhysicalDevice> devices(num_devices);
-    r = vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data());
-    assert(r == VK_SUCCESS);
+    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data()) == VK_SUCCESS);
+#else
+    uint32_t num_devices = 0;
+    vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr);
+    if (num_devices < 1) abort();
+    std::vector<VkPhysicalDevice> devices(num_devices);
+    vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data());
+#endif
 
     bool device_found = false;
     for (VkPhysicalDevice device : devices) {
@@ -282,6 +302,9 @@ void VulkanContext::selectPhysicalDevice() noexcept {
 }
 
 void VulkanContext::createLogicalDevice() noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanContext::createLogicalDevice()\n");
+#endif
     assert(physical_device_ != nullptr);
 
     constexpr float kQueuePriority = 0.5f;
@@ -346,23 +369,30 @@ void VulkanContext::createLogicalDevice() noexcept {
         .pEnabledFeatures = nullptr
     };
 
+#ifdef _DEBUG
+    assert(vkCreateDevice(physical_device_, &device_info, nullptr, &device_) == VK_SUCCESS);
+#else
     vkCreateDevice(physical_device_, &device_info, nullptr, &device_);
-    assert(device_ != nullptr);
+#endif
 }
 
 uint32_t VulkanContext::getQueueFamilyIndex(
-        const VkPhysicalDevice device) const noexcept {
+    const VkPhysicalDevice device
+) const noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanContext.getQueueFamilyIndex(VkPhysicalDevice device)\n");
     assert(device != nullptr);
+#endif
 
-    uint32_t num_props;
+    uint32_t num_props = 0;
     vkGetPhysicalDeviceQueueFamilyProperties(device, &num_props, nullptr);
+    assert(num_props > 0);
     std::vector<VkQueueFamilyProperties> props(num_props);
     vkGetPhysicalDeviceQueueFamilyProperties(device, &num_props, props.data());
 
     bool supports_graphics = false;
     for (uint32_t i = 0; i < props.size(); i++) {
-        supports_graphics = SDL_Vulkan_GetPresentationSupport(instance_,
-                                                              device, i);
+        supports_graphics = SDL_Vulkan_GetPresentationSupport(instance_, device, i);
         if (supports_graphics) return i;
     }
 
@@ -370,18 +400,24 @@ uint32_t VulkanContext::getQueueFamilyIndex(
 }
 
 VkFormat VulkanContext::findDesiredFormat(
-        const std::vector<VkFormat>& candidates,
-        const VkImageTiling tiling,
-        const VkFormatFeatureFlags features) const noexcept {
+    const std::vector<VkFormat>& candidates,
+    const VkImageTiling tiling,
+    const VkFormatFeatureFlags features
+) const noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanContext::findDesiredFormat(candidates, tiling, features)\n");
+#endif
     for (const VkFormat format : candidates) {
         VkFormatProperties props;
         vkGetPhysicalDeviceFormatProperties(physical_device_, format, &props);
 
-        if (tiling == VK_IMAGE_TILING_LINEAR
-                && (props.linearTilingFeatures & features) == features) {
+        if (tiling == VK_IMAGE_TILING_LINEAR &&
+            (props.linearTilingFeatures & features) == features
+        ) {
             return format;
-        } else if (tiling == VK_IMAGE_TILING_OPTIMAL
-                && (props.optimalTilingFeatures & features) == features) {
+        } else if (tiling == VK_IMAGE_TILING_OPTIMAL &&
+                   (props.optimalTilingFeatures & features) == features
+        ) {
             return format;
         }
     }
@@ -390,8 +426,12 @@ VkFormat VulkanContext::findDesiredFormat(
 }
 
 uint32_t VulkanContext::findMemoryType(
-        const uint32_t type_filter,
-        const VkMemoryPropertyFlags prop_flags) const noexcept {
+    const uint32_t type_filter,
+    const VkMemoryPropertyFlags prop_flags
+) const noexcept {
+#ifdef _DEBUG
+    printf("Calling method VulkanContext::findMemoryType(type_filter, prop_flags)\n");
+#endif
     VkPhysicalDeviceMemoryProperties props;
     vkGetPhysicalDeviceMemoryProperties(physical_device_, &props);
 

@@ -30,6 +30,7 @@ target_compile_options(Graphics
         -Wshadow -Wpointer-arith -Wcast-align
         -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default
         -Wconversion -Wunreachable-code
+        -g -D_DEBUG
 
     PUBLIC
         -std=c++20
