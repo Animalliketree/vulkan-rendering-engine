@@ -35,7 +35,7 @@ int main() {
             SDL_Event event;
             const std::chrono::time_point kStartTime
                 = std::chrono::high_resolution_clock::now();
-            quill::info(logger, "FPS: {}", 1 / delta_time);
+            //quill::info(logger, "FPS: {}", 1 / delta_time);
 
             while (application.pollEvent(event)) {
                 switch (event.type) {

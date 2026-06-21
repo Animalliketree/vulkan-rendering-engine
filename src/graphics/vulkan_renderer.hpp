@@ -22,7 +22,7 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/glm.hpp>
 
-#include "../../src/graphics/vulkan_context.hpp"
+#include "../../src/platform/graphics_wrapper.hpp"
 #include "../../src/app.hpp"
 
 namespace graphics::vk_renderer {
@@ -85,7 +85,7 @@ struct Camera {
     glm::vec3 up = glm::vec3(0.0f);
 };
 
-class VulkanRenderer : private graphics::vulkan::VulkanContext {
+class VulkanRenderer {
 
     typedef VkSurfaceKHR (*CreateSurface)(VkInstance);
 
@@ -169,6 +169,8 @@ class VulkanRenderer : private graphics::vulkan::VulkanContext {
     void recordCommandBuffer(uint32_t image_index);
 
     void updateUniformBuffer(uint32_t img_idx);
+
+    platform::graphics_wrapper::GraphicsContext context_;
 
     // Command stuff
     VkCommandPool command_pool_ = nullptr;

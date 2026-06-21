@@ -64,7 +64,7 @@ VulkanRenderer::VulkanRenderer(app::App& platform) noexcept {
     printf("Calling VulkanRenderer constructor\n");
 #endif
 
-    surface_ = platform.createVulkanSurface(instance_);
+    surface_ = platform.createVulkanSurface(context_.instance_);
 
     createSwapchain(nullptr);
     createImageViews();
@@ -87,42 +87,42 @@ VulkanRenderer::~VulkanRenderer() noexcept {
 #ifdef _DEBUG
     printf("Calling VulkanRenderer destructor\n");
 #endif
-    vkDeviceWaitIdle(device_);
+    context_.waitIdle();
 
-    vkDestroyImageView(device_, depth_image_.view, nullptr);
-    vkDestroyImage(device_, depth_image_.image, nullptr);
-    vkFreeMemory(device_, depth_image_.memory, nullptr);
+    vkDestroyImageView(context_.device_, depth_image_.view, nullptr);
+    vkDestroyImage(context_.device_, depth_image_.image, nullptr);
+    vkFreeMemory(context_.device_, depth_image_.memory, nullptr);
 
-    for (VkFence fence : draw_fences_) vkDestroyFence(device_, fence, nullptr);
+    for (VkFence fence : draw_fences_) vkDestroyFence(context_.device_, fence, nullptr);
     for (VkSemaphore sem : sem_render_done_)
-        vkDestroySemaphore(device_, sem, nullptr);
+        vkDestroySemaphore(context_.device_, sem, nullptr);
     for (VkSemaphore sem : sem_present_done_)
-        vkDestroySemaphore(device_, sem, nullptr);
+        vkDestroySemaphore(context_.device_, sem, nullptr);
 
-    vkDestroyPipeline(device_, graphics_pipeline_.pipeline, nullptr);
-    vkDestroyPipelineLayout(device_, graphics_pipeline_.layout, nullptr);
-    vkDestroyShaderModule(device_, graphics_pipeline_.shader_module, nullptr);
+    vkDestroyPipeline(context_.device_, graphics_pipeline_.pipeline, nullptr);
+    vkDestroyPipelineLayout(context_.device_, graphics_pipeline_.layout, nullptr);
+    vkDestroyShaderModule(context_.device_, graphics_pipeline_.shader_module, nullptr);
 
-    vkDestroyDescriptorSetLayout(device_, descriptor_set_layout_, nullptr);
-    vkDestroyDescriptorPool(device_, descriptor_pool_, nullptr);
+    vkDestroyDescriptorSetLayout(context_.device_, descriptor_set_layout_, nullptr);
+    vkDestroyDescriptorPool(context_.device_, descriptor_pool_, nullptr);
 
     for (BufferHandle buf : uniform_buffers_) {
-        vkUnmapMemory(device_, buf.memory);
-        vkDestroyBuffer(device_, buf.buffer, nullptr);
-        vkFreeMemory(device_, buf.memory, nullptr);
+        vkUnmapMemory(context_.device_, buf.memory);
+        vkDestroyBuffer(context_.device_, buf.buffer, nullptr);
+        vkFreeMemory(context_.device_, buf.memory, nullptr);
     }
 
-    vkDestroyBuffer(device_, index_buffer_.buffer, nullptr);
-    vkFreeMemory(device_, index_buffer_.memory, nullptr);
-    vkDestroyBuffer(device_, vertex_buffer_.buffer, nullptr);
-    vkFreeMemory(device_, vertex_buffer_.memory, nullptr);
+    vkDestroyBuffer(context_.device_, index_buffer_.buffer, nullptr);
+    vkFreeMemory(context_.device_, index_buffer_.memory, nullptr);
+    vkDestroyBuffer(context_.device_, vertex_buffer_.buffer, nullptr);
+    vkFreeMemory(context_.device_, vertex_buffer_.memory, nullptr);
 
-    vkDestroyCommandPool(device_, command_pool_, nullptr);
+    vkDestroyCommandPool(context_.device_, command_pool_, nullptr);
 
     for (VkImageView view : swapchain_.image_views)
-        vkDestroyImageView(device_, view, nullptr);
-    vkDestroySwapchainKHR(device_, swapchain_.swapchain, nullptr);
-    SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
+        vkDestroyImageView(context_.device_, view, nullptr);
+    vkDestroySwapchainKHR(context_.device_, swapchain_.swapchain, nullptr);
+    SDL_Vulkan_DestroySurface(context_.instance_, surface_, nullptr);
 }
 
 void VulkanRenderer::copyBuffer(
@@ -163,19 +163,19 @@ void VulkanRenderer::copyBuffer(
     };
 
 #ifdef _DEBUG
-    assert(vkAllocateCommandBuffers(device_, &alloc_info, &cmd_buf) == VK_SUCCESS);
+    assert(vkAllocateCommandBuffers(context_.device_, &alloc_info, &cmd_buf) == VK_SUCCESS);
     assert(vkBeginCommandBuffer(cmd_buf, &begin_info) == VK_SUCCESS);
     vkCmdCopyBuffer(cmd_buf, src, dst, 1, &copy_info);
     assert(vkEndCommandBuffer(cmd_buf) == VK_SUCCESS);
-    assert(vkQueueSubmit(graphics_queue_, 1, &submit_info, nullptr) == VK_SUCCESS);
-    assert(vkQueueWaitIdle(graphics_queue_) == VK_SUCCESS);
+    assert(vkQueueSubmit(context_.graphics_queue_, 1, &submit_info, nullptr) == VK_SUCCESS);
+    assert(vkQueueWaitIdle(context_.graphics_queue_) == VK_SUCCESS);
 #else
-    vkAllocateCommandBuffers(device_, &alloc_info, &cmd_buf);
+    vkAllocateCommandBuffers(context_.device_, &alloc_info, &cmd_buf);
     vkBeginCommandBuffer(cmd_buf, &begin_info);
     vkCmdCopyBuffer(cmd_buf, src, dst, 1, &copy_info);
     vkEndCommandBuffer(cmd_buf);
-    vkQueueSubmit(graphics_queue_, 1, &submit_info, nullptr);
-    vkQueueWaitIdle(graphics_queue_);
+    vkQueueSubmit(context_.graphics_queue_, 1, &submit_info, nullptr);
+    vkQueueWaitIdle(context_.graphics_queue_);
 #endif
 }
 
@@ -201,24 +201,24 @@ void VulkanRenderer::loadDataOntoDevice(
 
     void* mem;
 #ifdef _DEBUG
-    assert(vkMapMemory(device_, staging_buf.memory, staging_buf.offset, buffer_size, 0, &mem)
+    assert(vkMapMemory(context_.device_, staging_buf.memory, staging_buf.offset, buffer_size, 0, &mem)
         == VK_SUCCESS);
 #else
-    vkMapMemory(device_, staging_buf.memory, staging_buf.offset, buffer_size, 0, &mem);
+    vkMapMemory(context_.device_, staging_buf.memory, staging_buf.offset, buffer_size, 0, &mem);
 #endif
     SDL_memcpy(mem, data.data(), buffer_size);
-    vkUnmapMemory(device_, staging_buf.memory);
+    vkUnmapMemory(context_.device_, staging_buf.memory);
 
     copyBuffer(staging_buf.buffer, buf.buffer, buffer_size);
-    vkDestroyBuffer(device_, staging_buf.buffer, nullptr);
-    vkFreeMemory(device_, staging_buf.memory, nullptr);
+    vkDestroyBuffer(context_.device_, staging_buf.buffer, nullptr);
+    vkFreeMemory(context_.device_, staging_buf.memory, nullptr);
 }
 
 void VulkanRenderer::recreateSwapchain() noexcept {
 #ifdef _DEBUG
     printf("Calling method VulkanRenderer::recreateSwapchain()\n");
 #endif
-    vkDeviceWaitIdle(device_);
+    vkDeviceWaitIdle(context_.device_);
     createSwapchain(swapchain_.swapchain);
     createImageViews();
     createDepthResources();
@@ -417,17 +417,17 @@ bool VulkanRenderer::drawFrame() {
     assert(command_buffers_.size() == kMaxFramesInFlight);
     assert(uniform_buffers_.size() == kMaxFramesInFlight);
 
-    assert(vkWaitForFences(device_, 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX)
+    assert(vkWaitForFences(context_.device_, 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX)
         == VK_SUCCESS);
-    assert(vkResetFences(device_, 1, &draw_fences_[frame_i_])
+    assert(vkResetFences(context_.device_, 1, &draw_fences_[frame_i_])
         == VK_SUCCESS);
 #else
-    vkWaitForFences(device_, 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX);
-    vkResetFences(device_, 1, &draw_fences_[frame_i_]);
+    vkWaitForFences(context_.device_, 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX);
+    vkResetFences(context_.device_, 1, &draw_fences_[frame_i_]);
 #endif
     uint32_t img_i;
 
-    VkResult r = vkAcquireNextImageKHR(device_, swapchain_.swapchain, UINT64_MAX,
+    VkResult r = vkAcquireNextImageKHR(context_.device_, swapchain_.swapchain, UINT64_MAX,
                                    sem_present_done_[frame_i_], nullptr,
                                    &img_i);
     if ((r & (VK_ERROR_OUT_OF_DATE_KHR | VK_SUBOPTIMAL_KHR)) != 0) {
@@ -469,12 +469,12 @@ bool VulkanRenderer::drawFrame() {
     updateUniformBuffer(img_i);
     recordCommandBuffer(img_i);
 #ifdef _DEBUG
-    assert(vkQueueSubmit(graphics_queue_, 1, &submit_info, draw_fences_[frame_i_])
+    assert(vkQueueSubmit(context_.graphics_queue_, 1, &submit_info, draw_fences_[frame_i_])
         == VK_SUCCESS);
 #else
-    vkQueueSubmit(graphics_queue_, 1, &submit_info, draw_fences_[frame_i_]);
+    vkQueueSubmit(context_.graphics_queue_, 1, &submit_info, draw_fences_[frame_i_]);
 #endif
-    r = vkQueuePresentKHR(graphics_queue_, &present_info);
+    r = vkQueuePresentKHR(context_.graphics_queue_, &present_info);
     if ((r & (VK_ERROR_OUT_OF_DATE_KHR | VK_SUBOPTIMAL_KHR)) != 0) {
         recreateSwapchain();
         return false;
