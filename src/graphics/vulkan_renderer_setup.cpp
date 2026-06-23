@@ -311,7 +311,7 @@ void VulkanRenderer::createDescriptorSets() noexcept {
 }
 
 VkShaderModule VulkanRenderer::createShaderModule(
-    const std::vector<char>& code
+    const std::vector<U8>& code
 ) noexcept {
 #ifdef _DEBUG
     printf("Calling method VulkanRenderer::createShaderModule\n");
@@ -362,7 +362,7 @@ void VulkanRenderer::createGraphicsPipeline() noexcept {
 #ifdef _DEBUG
     printf("Calling method VulkanRenderer::createGraphicsPipeline()\n");
 #endif
-    const std::vector<char> code =
+    const std::vector<U8> code =
         readFile(std::string(kProjectRoot) + "/" + kShaderFile);
     const VkShaderModule shader_module = createShaderModule(code);
 

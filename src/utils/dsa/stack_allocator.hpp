@@ -1,14 +1,20 @@
-#include <cstdint>
+#ifndef SRC_UTILS_DSA_STACK_ALLOCATOR_
+#define SRC_UTILS_DSA_STACK_ALLOCATOR_
+
+#include <cstddef>
+
+#include "../types.hpp"
+
 namespace utils::dsa {
 class StackAllocator {
  public:
     // Types mentioned in C++'s Container named requirements.
-    using value_type = uint8_t;
+    using value_type = U8;
     using reference = value_type&;
     using const_reference = const value_type&;
     using size_type = std::size_t;
 
-    using Marker = uint8_t*;
+    using Marker = U8*;
 
     constexpr StackAllocator() noexcept = default;
 
@@ -48,16 +54,34 @@ class StackAllocator {
      * 
      * @return pointer for the array.
      */
-    void* allocate(size_type n) noexcept;
+    template<class T>
+    T* allocate(size_type n) noexcept;
+
+    /**
+     * @brief Allocates a new block of a given size at a specified alignment.
+     *
+     * Appends the new block to the nearest alignment after the marker.
+     *
+     * @tparam T: a trivially destructible type.
+     * @param n: Size in bytes and a multiple of the specified alignment.
+     * @param alignment: a multiple of 2 describing the alignment (alignment <= 256).
+     * @return T*: pointer to the start of the block.
+     */
+    template<class T>
+    T* allocateAligned(size_type n, U16 alignment) noexcept;
 
     size_type size() const noexcept { return top_marker_ - base_marker_; }
     size_type max_size() const noexcept { return SIZE_MAX; }
     bool empty() const noexcept { return !(top_marker_ == base_marker_); }
 
     void swap(StackAllocator& other) noexcept {
-        StackAllocator tmp = *this;
+        StackAllocator tmp(*this);
         *this = other;
         other = tmp;
+    }
+
+    StackAllocator operator=(const StackAllocator& other) noexcept {
+        return StackAllocator(other);
     }
 
     bool operator==(const StackAllocator&) const noexcept { return true; }
@@ -71,3 +95,5 @@ class StackAllocator {
     size_type n_ = 0;
 };
 }  // namespace utils::dsa
+
+#endif  // SRC_UTILS_DSA_STACK_ALLOCATOR_

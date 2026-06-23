@@ -13,6 +13,8 @@
 #include <string>
 #include <vector>
 
-std::vector<char> readFile(std::string file_name);
+#include "types.hpp"
+
+std::vector<U8> readFile(std::string file_name);
 
 #endif  // READFILE_HPP_

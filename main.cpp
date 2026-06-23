@@ -17,6 +17,7 @@
 #include "src/app.hpp"
 #include "src/graphics/vulkan_renderer.hpp"
 #include "src/utils/dsa/stack_allocator.hpp"
+#include "src/utils/dsa/double_stack_allocator.hpp"
 
 int main() {
 #ifdef _DEBUG
@@ -28,16 +29,19 @@ int main() {
     graphics::vk_renderer::VulkanRenderer renderer(application);
 
     utils::dsa::StackAllocator single_frame_allocator(128);
+    utils::dsa::DoubleStackAllocator double_buf_allocator(128);
 
     float delta_time = 0.0f;
     bool done = false;
     while (!done) {
-        single_frame_allocator.clear();
-    
         SDL_Event event;
         const std::chrono::time_point kStartTime
             = std::chrono::high_resolution_clock::now();
-        //quill::info(logger, "FPS: {}", 1 / delta_time);
+        quill::info(logger, "FPS: {}", 1 / delta_time);
+
+        single_frame_allocator.clear();
+        double_buf_allocator.swapBuffers();
+        double_buf_allocator.clearCurrentBuffer();
 
         while (application.pollEvent(event)) {
             switch (event.type) {
@@ -50,6 +54,11 @@ int main() {
         }
 
         renderer.drawFrame();
+
+
+
+
+
 
         std::chrono::time_point end_time
             = std::chrono::high_resolution_clock::now();

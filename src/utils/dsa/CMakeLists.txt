@@ -7,6 +7,7 @@ target_sources(DSA
         FILE_SET HEADERS
         FILES
             stack_allocator.hpp
+            double_stack_allocator.hpp
 )
 
 target_compile_options(DSA

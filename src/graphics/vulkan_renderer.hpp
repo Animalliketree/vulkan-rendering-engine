@@ -14,7 +14,6 @@
 #include <volk.h>
 
 #include <cstddef>
-#include <cstdint>
 
 #include <chrono>
 #include <vector>
@@ -23,6 +22,7 @@
 #include <glm/glm.hpp>
 
 #include "../../src/platform/graphics_wrapper.hpp"
+#include "../../src/utils/types.hpp"
 #include "../../src/app.hpp"
 
 namespace graphics::vk_renderer {
@@ -99,9 +99,9 @@ class VulkanRenderer {
  private:
     using Time = std::chrono::time_point<
         std::chrono::system_clock,
-        std::chrono::duration<int64_t, std::ratio<1, 1000000000>>>;
+        std::chrono::duration<U64, std::ratio<1, 1000000000>>>;
 
-    const uint32_t kMaxFramesInFlight = 2;
+    const U8 kMaxFramesInFlight = 2;
     const Time start_time_ = std::chrono::high_resolution_clock::now();
 
     // Requires device_
@@ -128,7 +128,7 @@ class VulkanRenderer {
     void createSyncObjects() noexcept;
 
     VkShaderModule createShaderModule(
-        const std::vector<char>& code) noexcept;
+        const std::vector<U8>& code) noexcept;
 
     VkImageView createImageView(
         const VkImage& img,
@@ -166,9 +166,9 @@ class VulkanRenderer {
 
     void recreateSwapchain() noexcept;
 
-    void recordCommandBuffer(uint32_t image_index);
+    void recordCommandBuffer(U32 image_index);
 
-    void updateUniformBuffer(uint32_t img_idx);
+    void updateUniformBuffer(U32 img_idx);
 
     platform::graphics_wrapper::GraphicsContext context_;
 
@@ -186,7 +186,7 @@ class VulkanRenderer {
     Camera cam_{};
 
     // Presentation
-    uint32_t frame_i_ = 0;
+    U32 frame_i_ = 0;
     std::vector<VkCommandBuffer> command_buffers_;
     VkSurfaceKHR surface_ = nullptr;
     SwapchainHandle swapchain_{};
