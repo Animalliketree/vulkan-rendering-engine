@@ -1,25 +1,14 @@
-/*
- * This file is part of the Vulkan Rendering Engine.
- *
- * Developed for Animalliketree's game engine.
- * 
- * This program uses the MIT license; see the LICENSE file at the root
- * directory of this repository for more details.
- */
+#include "../../src/platform/graphics_wrapper.hpp"
 
-#include "../../src/graphics/vulkan_context.hpp"
-
-#include <quill/Logger.h>
-#include <quill/SimpleSetup.h>
-#include <quill/LogFunctions.h>
-#include <volk.h>
 #include <SDL3/SDL_vulkan.h>
-
 #include <cassert>
-#include <cstdint>
 #include <cstdlib>
-
+#include <cstring>
 #include <vector>
+
+#ifdef _DEBUG
+#include <cstdio>
+#endif
 
 namespace {
 #ifdef _DEBUG
@@ -28,15 +17,13 @@ const std::vector<char const*> kValidationLayers = {
 };
 
 bool validationLayersSupported() {
-    quill::Logger* log = quill::simple_logger();
-    quill::info(log, "Checking validation layer support...");
+    printf("Calling function validationLayersSupported()\n");
     uint32_t num_props;
     vkEnumerateInstanceLayerProperties(&num_props, nullptr);
     std::vector<VkLayerProperties> layer_props(num_props);
     vkEnumerateInstanceLayerProperties(&num_props, layer_props.data());
 
     for (const char* target : kValidationLayers) {
-        quill::info(log, "Checking layer: {}", target);
         bool layer_available = false;
         for (VkLayerProperties layer : layer_props) {
             if (strcmp(target, layer.layerName) == 0) {
@@ -198,35 +185,17 @@ bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
 }
 }  // namespace
 
-namespace graphics::vulkan {
-VulkanContext::VulkanContext() noexcept {
+namespace platform::graphics_wrapper {
+GraphicsContext::GraphicsContext() {
 #ifdef _DEBUG
-    printf("Calling VulkanContext constructor\n");
+    printf("Calling GraphicsContext constructor\n");
 #endif
     VkResult r = volkInitialize();
     if (r != VK_SUCCESS) abort();
 
-    createInstance();
-    volkLoadInstance(instance_);
-    selectPhysicalDevice();
-    createLogicalDevice();
-    vkGetDeviceQueue(device_, graphics_qf_idx_, 0, &graphics_queue_);
-    assert(graphics_queue_ != nullptr);
-}
+    // Instance
+    ///////////////////////////////////////////////////////////////////////////
 
-VulkanContext::~VulkanContext() noexcept {
-#ifdef _DEBUG
-    printf("Calling VulkanContext destructor\n");
-#endif
-    vkDestroyDevice(device_, nullptr);
-    vkDestroyInstance(instance_, nullptr);
-}
-
-// Issue with NDEBUG: Core dumps from vkCreateInstance but not caused here.
-void VulkanContext::createInstance() noexcept {
-#ifdef _DEBUG
-    printf("Calling method VulkanContext::createInstance()\n");
-#endif
     const VkApplicationInfo app_info{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pNext = nullptr,
@@ -262,9 +231,12 @@ void VulkanContext::createInstance() noexcept {
 #else
     vkCreateInstance(&instance_info, nullptr, &instance_);
 #endif
-}
 
-void VulkanContext::selectPhysicalDevice() noexcept {
+    volkLoadInstance(instance_);
+
+    // Physical Device
+    ///////////////////////////////////////////////////////////////////////////
+
 #ifdef _DEBUG
     printf("Calling method VulkanContext::selectPhysicalDevice()\n");
     assert(instance_ != nullptr);
@@ -299,9 +271,10 @@ void VulkanContext::selectPhysicalDevice() noexcept {
 
     assert(device_found);
     if (!device_found) abort();
-}
 
-void VulkanContext::createLogicalDevice() noexcept {
+    // Logical Device
+    ///////////////////////////////////////////////////////////////////////////
+
 #ifdef _DEBUG
     printf("Calling method VulkanContext::createLogicalDevice()\n");
 #endif
@@ -374,9 +347,22 @@ void VulkanContext::createLogicalDevice() noexcept {
 #else
     vkCreateDevice(physical_device_, &device_info, nullptr, &device_);
 #endif
+
+    vkGetDeviceQueue(device_, graphics_qf_idx_, 0, &graphics_queue_);
+    assert(graphics_queue_ != nullptr);
 }
 
-uint32_t VulkanContext::getQueueFamilyIndex(
+GraphicsContext::~GraphicsContext() {
+#ifdef _DEBUG
+    printf("Calling GraphicsContext destructor\n");
+#endif
+    vkDeviceWaitIdle(device_);
+
+    vkDestroyDevice(device_, nullptr);
+    vkDestroyInstance(instance_, nullptr);
+}
+
+uint32_t GraphicsContext::getQueueFamilyIndex(
     const VkPhysicalDevice device
 ) const noexcept {
 #ifdef _DEBUG
@@ -399,7 +385,7 @@ uint32_t VulkanContext::getQueueFamilyIndex(
     return UINT32_MAX;
 }
 
-VkFormat VulkanContext::findDesiredFormat(
+VkFormat GraphicsContext::findDesiredFormat(
     const std::vector<VkFormat>& candidates,
     const VkImageTiling tiling,
     const VkFormatFeatureFlags features
@@ -425,7 +411,7 @@ VkFormat VulkanContext::findDesiredFormat(
     std::abort();  // Failed to find a valid format from the list
 }
 
-uint32_t VulkanContext::findMemoryType(
+uint32_t GraphicsContext::findMemoryType(
     const uint32_t type_filter,
     const VkMemoryPropertyFlags prop_flags
 ) const noexcept {
@@ -443,4 +429,6 @@ uint32_t VulkanContext::findMemoryType(
 
     std::abort();
 }
-}  // namespace graphics::vulkan
+
+void GraphicsContext::waitIdle() const noexcept { vkDeviceWaitIdle(device_); }
+}  // namespace platform::graphics_wrapper

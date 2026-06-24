@@ -21,6 +21,7 @@ target_link_libraries(VoxelEngine
     PRIVATE
         SDL3
         App
+        DSA
 )
 
 target_compile_options(VoxelEngine

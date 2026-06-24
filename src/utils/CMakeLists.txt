@@ -1,3 +1,5 @@
+add_subdirectory(dsa)
+
 add_library(ReadFile)
 target_sources(ReadFile
     PRIVATE

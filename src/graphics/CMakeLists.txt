@@ -6,7 +6,6 @@ find_package(volk REQUIRED)
 add_library(Graphics)
 target_sources(Graphics
     PRIVATE
-        vulkan_context.cpp
         vulkan_renderer_setup.cpp
         vulkan_renderer.cpp
 
@@ -19,6 +18,7 @@ target_sources(Graphics
 target_link_libraries(Graphics
     PUBLIC
         ReadFile
+        Platform
         SDL3
         quill::quill
         volk
