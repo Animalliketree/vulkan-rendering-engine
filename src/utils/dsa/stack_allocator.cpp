@@ -79,10 +79,10 @@ T* StackAllocator::allocateAligned(
     size_type aligned_address = (raw_address + alignment - 1) & ~(alignment - 1);
     size_type padding = aligned_address - raw_address;
 
-    size_type padded_n = n + padding;
+    size_type total_bytes = n * alignment + padding;
 
-    assert(((top_marker_ - base_marker_) + padded_n) < n_);
-    top_marker_ += padded_n;
+    assert(((top_marker_ - base_marker_) + total_bytes) < n_);
+    top_marker_ += total_bytes;
 
     return reinterpret_cast<T*>(aligned_address);
 }

@@ -50,11 +50,13 @@ class StackAllocator {
     void clear() noexcept;
 
     /**
-     * @brief Allocates a new block of a given size from the top of the stack.
+     * @brief Allocates an n-byte block to the stack.
      * 
-     * @return pointer for the array.
+     * @tparam T: A trivially-destructible type.
+     * @param n: The number of bytes to allocate.
+     * @return T*: A pointer to the newly-allocated block.
      */
-    template<class T>
+    template<class T = U8>
     T* allocate(size_type n) noexcept;
 
     /**
@@ -63,7 +65,7 @@ class StackAllocator {
      * Appends the new block to the nearest alignment after the marker.
      *
      * @tparam T: a trivially destructible type.
-     * @param n: Size in bytes and a multiple of the specified alignment.
+     * @param n: How many blocks of the specified alignment to allocate.
      * @param alignment: a multiple of 2 describing the alignment (alignment <= 256).
      * @return T*: pointer to the start of the block.
      */
