@@ -1,9 +1,18 @@
-#include "stack_allocator.hpp"
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
+
+#include "../../../src/utils/dsa/stack_allocator.hpp"
 
 #include <cassert>
 #include <type_traits>
 
-#include "../types.hpp"
+#include "../../../src/utils/types.hpp"
 
 #ifdef _DEBUG
 #include <cstdio>
@@ -76,7 +85,8 @@ T* StackAllocator::allocateAligned(
     //              = 0b1000 & 0b1100
     //              = 0b1000 = 8
     // So,  padding = 8 - 5 = 3
-    size_type aligned_address = (raw_address + alignment - 1) & ~(alignment - 1);
+    size_type aligned_address = (raw_address + alignment - 1) &
+                                ~(alignment - 1);
     size_type padding = aligned_address - raw_address;
 
     size_type total_bytes = n * alignment + padding;

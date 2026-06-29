@@ -17,7 +17,8 @@ target_sources(Graphics
 
 target_link_libraries(Graphics
     PUBLIC
-        ReadFile
+        DSA
+        Utils
         Platform
         SDL3
         quill::quill

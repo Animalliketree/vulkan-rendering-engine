@@ -32,13 +32,13 @@ class DoubleStackAllocator {
      * @brief Swaps the current buffer with the other buffer.
      * 
      */
-    void swapBuffers() noexcept { idx_ = (U8)!idx_; }
+    inline void swapBuffers() noexcept { idx_ = (U8)!idx_; }
 
     /**
      * @brief Clears the current buffer.
      * 
      */
-    void clearCurrentBuffer() noexcept { stack_[idx_].clear(); }
+    inline void clearCurrentBuffer() noexcept { stack_[idx_].clear(); }
 
     /**
      * @brief Allocate n bytes to the current buffer.
@@ -48,14 +48,14 @@ class DoubleStackAllocator {
      * @return T*: a pointer to the new block.
      */
     template<class T>
-    T* allocate(size_type n) noexcept { return stack_[idx_].allocate<T>(n); }
+    inline T* allocate(size_type n) noexcept { return stack_[idx_].allocate<T>(n); }
 
     /**
      * @brief Returns the number of elements in the current stack.
      * 
      * @return size_type
      */
-    size_type size() const noexcept { return stack_[idx_].size(); }
+    inline size_type size() const noexcept { return stack_[idx_].size(); }
 
     /**
      * @brief Removes elements from the current stack until it reaches the
@@ -63,7 +63,7 @@ class DoubleStackAllocator {
      * 
      * @param target: the final size of the current stack. 
      */
-    void freeToMarker(Marker marker) noexcept { stack_[idx_].freeToMarker(marker); }
+    inline void freeToMarker(Marker marker) noexcept { stack_[idx_].freeToMarker(marker); }
 
  private:
     U8 idx_ = 0;

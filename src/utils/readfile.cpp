@@ -10,7 +10,6 @@
 #include "readfile.hpp"
 
 #include <fstream>
-#include <string>
 #include <vector>
 
 #ifdef _DEBUG
@@ -19,7 +18,7 @@
 
 #include "types.hpp"
 
-std::vector<U8> readFile(std::string file_name) {
+std::vector<U8> readFile(const char* file_name) {
 #ifdef _DEBUG
     printf("Calling function readFile(file_name)\n");
 #endif

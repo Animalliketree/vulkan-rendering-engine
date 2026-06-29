@@ -1,9 +1,18 @@
-#ifndef SRC_UTILS_DSA_STACK_ALLOCATOR_
-#define SRC_UTILS_DSA_STACK_ALLOCATOR_
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
+
+#ifndef SRC_UTILS_DSA_STACK_ALLOCATOR_HPP_
+#define SRC_UTILS_DSA_STACK_ALLOCATOR_HPP_
 
 #include <cstddef>
 
-#include "../types.hpp"
+#include "../../../src/utils/types.hpp"
 
 namespace utils::dsa {
 class StackAllocator {
@@ -23,7 +32,7 @@ class StackAllocator {
      * 
      * @param n_bytes 
      */
-    StackAllocator(const size_type n_bytes) noexcept;
+    explicit StackAllocator(const size_type n_bytes) noexcept;
 
     StackAllocator(const StackAllocator&) noexcept {}
 
@@ -66,7 +75,8 @@ class StackAllocator {
      *
      * @tparam T: a trivially destructible type.
      * @param n: How many blocks of the specified alignment to allocate.
-     * @param alignment: a multiple of 2 describing the alignment (alignment <= 256).
+     * @param alignment: a multiple of 2 describing the alignment
+     *                   (alignment <= 256).
      * @return T*: pointer to the start of the block.
      */
     template<class T>
@@ -98,4 +108,4 @@ class StackAllocator {
 };
 }  // namespace utils::dsa
 
-#endif  // SRC_UTILS_DSA_STACK_ALLOCATOR_
+#endif  // SRC_UTILS_DSA_STACK_ALLOCATOR_HPP_

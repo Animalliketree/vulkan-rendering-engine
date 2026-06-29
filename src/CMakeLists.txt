@@ -18,7 +18,6 @@ target_link_libraries(App
     PRIVATE
         SDL3
         Graphics
-        ReadFile
 )
 
 target_compile_options(App

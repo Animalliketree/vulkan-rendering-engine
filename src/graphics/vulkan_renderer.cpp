@@ -9,15 +9,8 @@
 
 #include "../../src/graphics/vulkan_renderer.hpp"
 
-#include <cstddef>
-#include <quill/LogFunctions.h>
-#include <quill/Logger.h>
-#include <quill/SimpleSetup.h>
-#include <SDL3/SDL_error.h>
-#include <SDL3/SDL_stdinc.h>
-#include <SDL3/SDL_video.h>
 #include <SDL3/SDL_vulkan.h>
-#include <volk.h>
+#include <cstddef>
 
 #include <cassert>
 #include <cstdint>

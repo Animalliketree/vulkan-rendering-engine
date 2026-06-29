@@ -11,8 +11,6 @@
 #define SRC_GRAPHICS_VULKAN_RENDERER_HPP_
 
 #include <SDL3/SDL_video.h>
-#include <volk.h>
-
 #include <cstddef>
 
 #include <chrono>

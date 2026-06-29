@@ -1,3 +1,12 @@
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
+
 #ifndef SRC_PLATFORM_GRAPHICS_WRAPPER_
 #define SRC_GRAPHICS_VULKAN_CONTEXT_HPP_
 

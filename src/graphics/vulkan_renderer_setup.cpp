@@ -7,24 +7,21 @@
  * directory of this repository for more details.
  */
 
-#include <volk.h>
-
 #include <cassert>
 
 #include <algorithm>
-#include <string>
-#include <utility>
 #include <vector>
 
 #include "../../src/graphics/vulkan_renderer.hpp"
 #include "../../src/utils/readfile.hpp"
+#include "../../src/utils/string.hpp"
 
 namespace {
 constexpr uint32_t kWindowWidth = 800;
 constexpr uint32_t kWindowHeight = 600;
-constexpr char kProjectRoot[] = "/home/arboivin/alix-baque/maison/projets/voxel-engine";
 
-const char kShaderFile[] = "/appdata/graphics.spv";
+const utils::string::IStringPool::SID sid_kShaderFile = utils::string::IStringPool::get().intern(
+    "/home/arboivin/alix-baque/maison/projets/voxel-engine/appdata/graphics.spv");
 
 VkExtent2D chooseSwapExtent(const VkSurfaceCapabilitiesKHR cap) noexcept {
 #ifdef _DEBUG
@@ -363,7 +360,7 @@ void VulkanRenderer::createGraphicsPipeline() noexcept {
     printf("Calling method VulkanRenderer::createGraphicsPipeline()\n");
 #endif
     const std::vector<U8> code =
-        readFile(std::string(kProjectRoot) + "/" + kShaderFile);
+        readFile(utils::string::IStringPool::get().find(sid_kShaderFile));
     const VkShaderModule shader_module = createShaderModule(code);
 
     const auto binding_description = Vertex::getBindingDescription();

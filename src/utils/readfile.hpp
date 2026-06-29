@@ -10,11 +10,10 @@
 #ifndef READFILE_HPP_
 #define READFILE_HPP_
 
-#include <string>
 #include <vector>
 
 #include "types.hpp"
 
-std::vector<U8> readFile(std::string file_name);
+std::vector<U8> readFile(const char* file_name);
 
 #endif  // READFILE_HPP_

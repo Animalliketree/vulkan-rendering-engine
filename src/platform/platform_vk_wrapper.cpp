@@ -1,3 +1,12 @@
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
+
 #include "../../src/platform/graphics_wrapper.hpp"
 
 #include <SDL3/SDL_vulkan.h>
@@ -87,7 +96,7 @@ std::vector<const char*> getInstanceExtensions() {
 
 bool evaluatePhysicalDeviceProperties(VkPhysicalDevice device) {
 #ifdef _DEBUG
-    printf("Calling function evaluatePhysicalDeviceProperties(VkPhysicalDevice device)\n");
+    printf("Calling function evaluatePhysicalDeviceProperties(device)\n");
 #endif
     assert(device != nullptr);
 
@@ -99,7 +108,7 @@ bool evaluatePhysicalDeviceProperties(VkPhysicalDevice device) {
 
 bool evaluateDeviceExtensions(VkPhysicalDevice device) {
 #ifdef _DEBUG
-    printf("Calling function evaluateDeviceExtensions(VkPhysicalDevice device)\n");
+    printf("Calling function evaluateDeviceExtensions(device)\n");
     assert(device != nullptr);
 
     uint32_t num_ext = 0;
@@ -134,7 +143,7 @@ bool evaluateDeviceExtensions(VkPhysicalDevice device) {
 
 bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
 #ifdef _DEBUG
-    printf("Calling function evaluatePhysicalDeviceFeatures(VkPhysicalDevice device)\n");
+    printf("Calling function evaluatePhysicalDeviceFeatures(device)\n");
     assert(device != nullptr);
 #endif
 
@@ -196,7 +205,7 @@ GraphicsContext::GraphicsContext() {
     // Instance
     ///////////////////////////////////////////////////////////////////////////
 
-    const VkApplicationInfo app_info{
+    const VkApplicationInfo kAppInfo{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pNext = nullptr,
         .pApplicationName = kAppTitle,
@@ -213,7 +222,7 @@ GraphicsContext::GraphicsContext() {
         .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
         .pNext = nullptr,
         .flags = 0,
-        .pApplicationInfo = &app_info,
+        .pApplicationInfo = &kAppInfo,
         .enabledLayerCount = 0,
         .ppEnabledLayerNames = nullptr,
         .enabledExtensionCount = static_cast<uint32_t>(extensions.size()),
@@ -238,14 +247,13 @@ GraphicsContext::GraphicsContext() {
     ///////////////////////////////////////////////////////////////////////////
 
 #ifdef _DEBUG
-    printf("Calling method VulkanContext::selectPhysicalDevice()\n");
-    assert(instance_ != nullptr);
-
     uint32_t num_devices = 0;
-    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr) == VK_SUCCESS);
+    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr)
+        == VK_SUCCESS);
     if (num_devices < 1) abort();
     std::vector<VkPhysicalDevice> devices(num_devices);
-    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data()) == VK_SUCCESS);
+    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data())
+        == VK_SUCCESS);
 #else
     uint32_t num_devices = 0;
     vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr);
@@ -269,16 +277,10 @@ GraphicsContext::GraphicsContext() {
         break;
     }
 
-    assert(device_found);
     if (!device_found) abort();
 
     // Logical Device
     ///////////////////////////////////////////////////////////////////////////
-
-#ifdef _DEBUG
-    printf("Calling method VulkanContext::createLogicalDevice()\n");
-#endif
-    assert(physical_device_ != nullptr);
 
     constexpr float kQueuePriority = 0.5f;
 
@@ -357,7 +359,6 @@ GraphicsContext::~GraphicsContext() {
     printf("Calling GraphicsContext destructor\n");
 #endif
     vkDeviceWaitIdle(device_);
-
     vkDestroyDevice(device_, nullptr);
     vkDestroyInstance(instance_, nullptr);
 }

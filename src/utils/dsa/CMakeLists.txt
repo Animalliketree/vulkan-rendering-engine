@@ -8,6 +8,7 @@ target_sources(DSA
         FILES
             stack_allocator.hpp
             double_stack_allocator.hpp
+            hash_table.hpp
 )
 
 target_compile_options(DSA

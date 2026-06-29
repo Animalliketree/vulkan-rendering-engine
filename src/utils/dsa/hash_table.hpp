@@ -1,7 +1,15 @@
+/*
+ * This file is part of the Vulkan Rendering Engine.
+ *
+ * Developed for Animalliketree's game engine.
+ * 
+ * This program uses the MIT license; see the LICENSE file at the root
+ * directory of this repository for more details.
+ */
+
 #ifndef SRC_UTILS_DSA_HASH_TABLE_HPP_
 #define SRC_UTILS_DSA_HASH_TABLE_HPP_
 
-#include <cstddef>
 #include <type_traits>
 
 namespace utils::dsa {
@@ -12,19 +20,20 @@ class HashTable {
     using ValueType = V;
     using SizeType = std::size_t;
 
-    HashTable(const SizeType size = sizeof(K) * 8) noexcept : size_(size) {
+    explicit HashTable(const SizeType size = 256) noexcept :
+            size_(size) {
         static_assert(std::is_integral_v<K>, "Key type should be integral!");
-        values_ = new V[size_];
+        values_ = new V[size_]{};
     }
     HashTable(const HashTable&) = delete;
     HashTable(const HashTable&&) = delete;
-    ~HashTable() noexcept { delete values_; }
+    ~HashTable() noexcept { delete[] values_; }
 
-    void insert(const K key, const V value) noexcept;
+    inline void insert(const K key, const V value) noexcept { values_[key % size_] = value; }
 
     HashTable<K, V>& operator=(const HashTable&) = delete;
     HashTable<K, V>& operator=(const HashTable&&) = delete;
-    V& operator[](const K key) noexcept { return values_[key % size_]; }
+    inline V& operator[](const K key) const noexcept { return values_[key % size_]; }
 
  private:
     V* values_ = nullptr;

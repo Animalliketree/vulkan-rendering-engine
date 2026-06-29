@@ -37,12 +37,12 @@ constexpr U32 crc32(const char* str) noexcept {
 }  // namespace
 
 namespace utils::string {
-constexpr SID internString(const char* str) noexcept {
-    SID sid = crc32(str);
+WChar* getLocalizedString(const char* str) noexcept;
 
-    if (global::string_table[sid] == nullptr)
-        global::string_table.insert(sid, str);
+IStringPool::SID IStringPool::intern(const char* str) noexcept {
+    SID sid = crc32(str);
+    if (table_[sid] == nullptr)
+        table_.insert(sid, str);
     return sid;
 }
-WChar* getLocalizedString(const char* str) noexcept;
 }  // namespace utils::string
