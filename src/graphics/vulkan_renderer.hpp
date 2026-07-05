@@ -84,7 +84,6 @@ struct Camera {
 };
 
 class VulkanRenderer {
-
     typedef VkSurfaceKHR (*CreateSurface)(VkInstance);
 
  public:
@@ -92,6 +91,12 @@ class VulkanRenderer {
     explicit VulkanRenderer(app::App& platform) noexcept;
     ~VulkanRenderer() noexcept;
 
+    /**
+     * @brief Draw the current frame.
+     * 
+     * @return true if successful
+     * @return false if unsuccessful
+     */
     bool drawFrame();
 
  private:
@@ -102,7 +107,6 @@ class VulkanRenderer {
     const U8 kMaxFramesInFlight = 2;
     const Time start_time_ = std::chrono::high_resolution_clock::now();
 
-    // Requires device_
     void createSwapchain(VkSwapchainKHR old_swapchain) noexcept;
 
     void createImageViews() noexcept;
