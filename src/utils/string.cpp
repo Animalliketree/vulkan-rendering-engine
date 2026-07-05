@@ -2,6 +2,10 @@
 
 #include <array>
 
+#ifdef _DEBUG
+#indlude <cstdio>
+#endif
+
 #include "types.hpp"
 
 namespace {
@@ -25,6 +29,9 @@ constexpr std::array<U32, 256> createTableCRC32(const U32 gen_polynomial) noexce
 constexpr auto crc_table = createTableCRC32(0x1234'5678);
 
 constexpr U32 crc32(const char* str) noexcept {
+#ifdef _DEBUG
+    printf("Calling function crc32(str)\n");
+#endif
     U32 shift_register = 0x0000'0000;
 
     for (auto it = str; *it != '\0'; ++it) {
@@ -40,6 +47,9 @@ namespace utils::string {
 WChar* getLocalizedString(const char* str) noexcept;
 
 IStringPool::SID IStringPool::intern(const char* str) noexcept {
+#ifdef _DEBUG
+    printf("Calling method IStringPool::intern(str)\n");
+#endif
     SID sid = crc32(str);
     if (table_[sid] == nullptr)
         table_.insert(sid, str);
