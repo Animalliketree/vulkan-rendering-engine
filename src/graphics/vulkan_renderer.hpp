@@ -35,12 +35,11 @@ struct Vertex {
     glm::vec3 normal;
     glm::vec2 uv;
 
-    static VkVertexInputBindingDescription getBindingDescription() {
+    static VkVertexInputBindingDescription get_binding_description() {
         return {0, sizeof(Vertex), VK_VERTEX_INPUT_RATE_VERTEX};
     }
 
-    static std::array<VkVertexInputAttributeDescription, 3>
-    getAttributeDescription() {
+    static std::array<VkVertexInputAttributeDescription, 3> get_attribute_description() {
         return {{
             {0, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Vertex, pos)},
             {1, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(Vertex, normal)},
@@ -97,7 +96,7 @@ class VulkanRenderer {
      * @return true if successful
      * @return false if unsuccessful
      */
-    bool drawFrame();
+    bool draw_frame();
 
  private:
     using Time = std::chrono::time_point<
@@ -107,56 +106,59 @@ class VulkanRenderer {
     const uint8_t kMaxFramesInFlight = 2;
     const Time start_time_ = std::chrono::high_resolution_clock::now();
 
-    void createSwapchain(VkSwapchainKHR old_swapchain) noexcept;
+    void create_swapchain(VkSwapchainKHR old_swapchain) noexcept;
 
-    void createImageViews() noexcept;
+    void create_image_views() noexcept;
 
-    void createCommandPool() noexcept;
+    void create_command_pool() noexcept;
 
-    void createDepthResources() noexcept;
+    void create_depth_resources() noexcept;
 
-    void createCommandBuffers() noexcept;
+    void create_command_buffers() noexcept;
 
-    void createUniformBuffers() noexcept;
+    void create_uniform_buffers() noexcept;
 
-    void createDescriptorPool() noexcept;
+    void create_descriptor_pool() noexcept;
 
-    void createDescriptorSetLayout() noexcept;
+    void create_descriptor_set_layout() noexcept;
 
-    void createDescriptorSets() noexcept;
+    void create_descriptor_sets() noexcept;
 
-    void createGraphicsPipeline() noexcept;
+    void create_graphics_pipeline() noexcept;
 
-    void createSyncObjects() noexcept;
+    void create_sync_objects() noexcept;
 
-    VkShaderModule createShaderModule(
-        const std::vector<uint8_t>& code) noexcept;
+    VkShaderModule create_shader_module(const std::vector<uint8_t>& code) noexcept;
 
-    VkImageView createImageView(
+    VkImageView create_image_view(
         const VkImage& img,
         const VkFormat format,
-        const VkImageAspectFlags flags) noexcept;
+        const VkImageAspectFlags flags
+    ) noexcept;
 
-    BufferHandle createBuffer(
+    BufferHandle create_buffer(
         const VkDeviceSize size,
         const VkMemoryPropertyFlags props,
-        const VkBufferUsageFlags usage) noexcept;
+        const VkBufferUsageFlags usage
+    ) noexcept;
 
-    VkPipelineLayout createGraphicsPipelineLayout() noexcept;
+    VkPipelineLayout create_graphics_pipeline_layout() noexcept;
 
-    void copyBuffer(
+    void copy_buffer(
         const VkBuffer& src,
         const VkBuffer& dst,
-        const VkDeviceSize buffer_size) noexcept;
+        const VkDeviceSize buffer_size
+    ) noexcept;
 
     template<typename T, size_t N>
-    void loadDataOntoDevice(
+    void load_data_onto_device(
         const std::array<T, N> data,
         const VkBufferUsageFlags usage,
-        BufferHandle& dst) noexcept;
+        BufferHandle& dst
+    ) noexcept;
 
     // Drawing Methods
-    void transitionImageLayout(
+    void transition_image_layout(
         const VkImage& img,
         const VkImageLayout old_layout,
         const VkImageLayout new_layout,
@@ -166,11 +168,11 @@ class VulkanRenderer {
         const VkPipelineStageFlags2 dst_stage_mask,
         const VkImageAspectFlags aspect);
 
-    void recreateSwapchain() noexcept;
+    void recreate_swapchain() noexcept;
 
-    void recordCommandBuffer(uint32_t image_index);
+    void record_command_buffer(uint32_t image_index);
 
-    void updateUniformBuffer(uint32_t img_idx);
+    void update_uniform_buffer(uint32_t img_idx);
 
     platform::graphics_wrapper::GraphicsContext context_;
 

@@ -25,7 +25,7 @@ const std::vector<char const*> kValidationLayers = {
     "VK_LAYER_KHRONOS_validation"
 };
 
-bool validationLayersSupported() {
+bool validation_layers_supported() {
     printf("Calling function validationLayersSupported()\n");
     uint32_t num_props;
     vkEnumerateInstanceLayerProperties(&num_props, nullptr);
@@ -63,23 +63,22 @@ const std::vector<const char*> kRequiredDeviceExtensions = {
   VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME
 };
 
-std::vector<const char*> getInstanceExtensions() {
+std::vector<const char*> get_instance_extensions() noexcept {
 #ifdef _DEBUG
     printf("Calling function getInstanceExtensions()\n");
 #endif
 
     uint32_t num_instance_extensions;
     const char* const* instance_extensions = SDL_Vulkan_GetInstanceExtensions(
-        &num_instance_extensions);
+        &num_instance_extensions
+    );
     assert(instance_extensions != nullptr);
 
     uint32_t num_extensions;
     const char** extensions;
     num_extensions = num_instance_extensions;
-    extensions = (const char**)(malloc(
-        num_extensions * sizeof(const char*)));
-    memcpy(&extensions[0], instance_extensions,
-        num_instance_extensions * sizeof(const char*));
+    extensions = (const char**)(malloc(num_extensions * sizeof(const char*)));
+    memcpy(&extensions[0], instance_extensions, num_instance_extensions * sizeof(const char*));
 
     std::vector<const char*> ext_vec;
     for (uint32_t i = 0 ; i < num_extensions; i++) {
@@ -94,7 +93,7 @@ std::vector<const char*> getInstanceExtensions() {
     return ext_vec;
 }
 
-bool evaluatePhysicalDeviceProperties(VkPhysicalDevice device) {
+bool evaluate_physical_device_properties(VkPhysicalDevice device) noexcept {
 #ifdef _DEBUG
     printf("Calling function evaluatePhysicalDeviceProperties(device)\n");
 #endif
@@ -106,17 +105,20 @@ bool evaluatePhysicalDeviceProperties(VkPhysicalDevice device) {
     return props.apiVersion >= VK_API_VERSION_1_4;
 }
 
-bool evaluateDeviceExtensions(VkPhysicalDevice device) {
+bool evaluate_device_extensions(VkPhysicalDevice device) noexcept {
 #ifdef _DEBUG
     printf("Calling function evaluateDeviceExtensions(device)\n");
     assert(device != nullptr);
 
     uint32_t num_ext = 0;
-    assert(vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, nullptr)
-        == VK_SUCCESS);
+    assert(vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, nullptr) == VK_SUCCESS);
     std::vector<VkExtensionProperties> extensions(num_ext);
-    assert(vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, extensions.data())
-        == VK_SUCCESS);
+    assert(vkEnumerateDeviceExtensionProperties(
+        device,
+        nullptr,
+        &num_ext,
+        extensions.data()
+    ) == VK_SUCCESS);
 #else
     uint32_t num_ext = 0;
     vkEnumerateDeviceExtensionProperties(device, nullptr, &num_ext, nullptr);
@@ -141,7 +143,7 @@ bool evaluateDeviceExtensions(VkPhysicalDevice device) {
     return true;
 }
 
-bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
+bool evaluate_physical_device_features(VkPhysicalDevice device) noexcept {
 #ifdef _DEBUG
     printf("Calling function evaluatePhysicalDeviceFeatures(device)\n");
     assert(device != nullptr);
@@ -154,12 +156,12 @@ bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
         .rayTracingPipelineShaderGroupHandleCaptureReplay = VK_FALSE,
         .rayTracingPipelineShaderGroupHandleCaptureReplayMixed = VK_FALSE,
         .rayTracingPipelineTraceRaysIndirect = VK_TRUE,
-        .rayTraversalPrimitiveCulling = VK_FALSE
+        .rayTraversalPrimitiveCulling = VK_FALSE,
     };
     VkPhysicalDeviceExtendedDynamicStateFeaturesEXT dynamic_state_features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT,
         .pNext = &rt_feats,
-        .extendedDynamicState = VK_TRUE
+        .extendedDynamicState = VK_TRUE,
     };
     VkPhysicalDeviceVulkan13Features vk_1_3_features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
@@ -178,19 +180,21 @@ bool evaluatePhysicalDeviceFeatures(VkPhysicalDevice device) {
         .shaderZeroInitializeWorkgroupMemory = VK_FALSE,
         .dynamicRendering = VK_FALSE,
         .shaderIntegerDotProduct = VK_FALSE,
-        .maintenance4 = VK_FALSE
+        .maintenance4 = VK_FALSE,
     };
     VkPhysicalDeviceFeatures2 features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
         .pNext = &vk_1_3_features,
-        .features = {}
+        .features = {},
     };
     vkGetPhysicalDeviceFeatures2(device, &features);
 
-    return !(dynamic_state_features.extendedDynamicState == VK_FALSE
-             || vk_1_3_features.dynamicRendering == VK_FALSE
-             || rt_feats.rayTracingPipeline == VK_FALSE
-             || rt_feats.rayTracingPipelineTraceRaysIndirect == VK_FALSE);
+    return !(
+        dynamic_state_features.extendedDynamicState == VK_FALSE
+        || vk_1_3_features.dynamicRendering == VK_FALSE
+        || rt_feats.rayTracingPipeline == VK_FALSE
+        || rt_feats.rayTracingPipelineTraceRaysIndirect == VK_FALSE
+    );
 }
 }  // namespace
 
@@ -212,11 +216,11 @@ GraphicsContext::GraphicsContext() {
         .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
         .pEngineName = kEngineTitle,
         .engineVersion = VK_MAKE_VERSION(1, 0, 0),
-        .apiVersion = VK_API_VERSION_1_4
+        .apiVersion = VK_API_VERSION_1_4,
     };
 
     // Handle extensions
-    std::vector<const char*> extensions = getInstanceExtensions();
+    std::vector<const char*> extensions = get_instance_extensions();
 
     VkInstanceCreateInfo instance_info{
         .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
@@ -226,13 +230,12 @@ GraphicsContext::GraphicsContext() {
         .enabledLayerCount = 0,
         .ppEnabledLayerNames = nullptr,
         .enabledExtensionCount = static_cast<uint32_t>(extensions.size()),
-        .ppEnabledExtensionNames = extensions.data()
+        .ppEnabledExtensionNames = extensions.data(),
     };
 
 #ifdef _DEBUG
-    if (validationLayersSupported()) {
-        instance_info.enabledLayerCount =
-            static_cast<uint32_t>(kValidationLayers.size());
+    if (validation_layers_supported()) {
+        instance_info.enabledLayerCount = static_cast<uint32_t>(kValidationLayers.size());
         instance_info.ppEnabledLayerNames = kValidationLayers.data();
     }
 
@@ -248,12 +251,10 @@ GraphicsContext::GraphicsContext() {
 
 #ifdef _DEBUG
     uint32_t num_devices = 0;
-    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr)
-        == VK_SUCCESS);
+    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr) == VK_SUCCESS);
     if (num_devices < 1) abort();
     std::vector<VkPhysicalDevice> devices(num_devices);
-    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data())
-        == VK_SUCCESS);
+    assert(vkEnumeratePhysicalDevices(instance_, &num_devices, devices.data()) == VK_SUCCESS);
 #else
     uint32_t num_devices = 0;
     vkEnumeratePhysicalDevices(instance_, &num_devices, nullptr);
@@ -264,11 +265,13 @@ GraphicsContext::GraphicsContext() {
 
     bool device_found = false;
     for (VkPhysicalDevice device : devices) {
-        if (!evaluatePhysicalDeviceProperties(device) ||
-            !evaluateDeviceExtensions(device) ||
-            !evaluatePhysicalDeviceFeatures(device)) continue;
+        if (
+            !evaluate_physical_device_properties(device)
+            || !evaluate_device_extensions(device)
+            || !evaluate_physical_device_features(device)
+        ) continue;
 
-        uint32_t graphics_qf_idx = getQueueFamilyIndex(device);
+        uint32_t graphics_qf_idx = get_queue_family_index(device);
         if (graphics_qf_idx == UINT32_MAX) continue;
 
         physical_device_ = device;
@@ -284,14 +287,14 @@ GraphicsContext::GraphicsContext() {
 
     constexpr float kQueuePriority = 0.5f;
 
-    graphics_qf_idx_ = getQueueFamilyIndex(physical_device_);
+    graphics_qf_idx_ = get_queue_family_index(physical_device_);
     const VkDeviceQueueCreateInfo queue_info{
         .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
         .pNext = nullptr,
         .flags = 0,
         .queueFamilyIndex = graphics_qf_idx_,
         .queueCount = 1,
-        .pQueuePriorities = &kQueuePriority
+        .pQueuePriorities = &kQueuePriority,
     };
     VkPhysicalDeviceRayTracingPipelineFeaturesKHR rt_feats{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR,
@@ -300,12 +303,12 @@ GraphicsContext::GraphicsContext() {
         .rayTracingPipelineShaderGroupHandleCaptureReplay = VK_FALSE,
         .rayTracingPipelineShaderGroupHandleCaptureReplayMixed = VK_FALSE,
         .rayTracingPipelineTraceRaysIndirect = VK_FALSE,
-        .rayTraversalPrimitiveCulling = VK_FALSE
+        .rayTraversalPrimitiveCulling = VK_FALSE,
     };
     VkPhysicalDeviceExtendedDynamicStateFeaturesEXT extended_features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT,
         .pNext = &rt_feats,
-        .extendedDynamicState = VK_TRUE
+        .extendedDynamicState = VK_TRUE,
     };
     VkPhysicalDeviceVulkan13Features vk_1_3_features{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
@@ -324,12 +327,12 @@ GraphicsContext::GraphicsContext() {
         .shaderZeroInitializeWorkgroupMemory = VK_FALSE,
         .dynamicRendering = VK_TRUE,
         .shaderIntegerDotProduct = VK_FALSE,
-        .maintenance4 = VK_FALSE
+        .maintenance4 = VK_FALSE,
     };
     VkPhysicalDeviceFeatures2 features_2{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
         .pNext = &vk_1_3_features,
-        .features = {}
+        .features = {},
     };
     const VkDeviceCreateInfo device_info{
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
@@ -341,7 +344,7 @@ GraphicsContext::GraphicsContext() {
         .ppEnabledLayerNames = nullptr,
         .enabledExtensionCount = static_cast<uint32_t>(kRequiredDeviceExtensions.size()),
         .ppEnabledExtensionNames = kRequiredDeviceExtensions.data(),
-        .pEnabledFeatures = nullptr
+        .pEnabledFeatures = nullptr,
     };
 
 #ifdef _DEBUG
@@ -363,7 +366,7 @@ GraphicsContext::~GraphicsContext() {
     vkDestroyInstance(instance_, nullptr);
 }
 
-uint32_t GraphicsContext::getQueueFamilyIndex(
+uint32_t GraphicsContext::get_queue_family_index(
     const VkPhysicalDevice device
 ) const noexcept {
 #ifdef _DEBUG
@@ -386,7 +389,7 @@ uint32_t GraphicsContext::getQueueFamilyIndex(
     return UINT32_MAX;
 }
 
-VkFormat GraphicsContext::findDesiredFormat(
+VkFormat GraphicsContext::find_desired_format(
     const std::vector<VkFormat>& candidates,
     const VkImageTiling tiling,
     const VkFormatFeatureFlags features
@@ -398,12 +401,14 @@ VkFormat GraphicsContext::findDesiredFormat(
         VkFormatProperties props;
         vkGetPhysicalDeviceFormatProperties(physical_device_, format, &props);
 
-        if (tiling == VK_IMAGE_TILING_LINEAR &&
-            (props.linearTilingFeatures & features) == features
+        if (
+            tiling == VK_IMAGE_TILING_LINEAR
+            && (props.linearTilingFeatures & features) == features
         ) {
             return format;
-        } else if (tiling == VK_IMAGE_TILING_OPTIMAL &&
-                   (props.optimalTilingFeatures & features) == features
+        } else if (
+            tiling == VK_IMAGE_TILING_OPTIMAL
+            && (props.optimalTilingFeatures & features) == features
         ) {
             return format;
         }
@@ -412,7 +417,7 @@ VkFormat GraphicsContext::findDesiredFormat(
     std::abort();  // Failed to find a valid format from the list
 }
 
-uint32_t GraphicsContext::findMemoryType(
+uint32_t GraphicsContext::find_memory_type(
     const uint32_t type_filter,
     const VkMemoryPropertyFlags prop_flags
 ) const noexcept {
@@ -423,13 +428,14 @@ uint32_t GraphicsContext::findMemoryType(
     vkGetPhysicalDeviceMemoryProperties(physical_device_, &props);
 
     for (uint32_t i = 0; i < props.memoryTypeCount; i++) {
-        if (type_filter & (1 << i) &&
-            (props.memoryTypes[i].propertyFlags & prop_flags) == prop_flags)
-        return i;
+        if (
+            (type_filter & (1 << i))
+            && (props.memoryTypes[i].propertyFlags & prop_flags) == prop_flags
+        ) return i;
     }
 
     std::abort();
 }
 
-void GraphicsContext::waitIdle() const noexcept { vkDeviceWaitIdle(device_); }
+void GraphicsContext::wait_idle() const noexcept { vkDeviceWaitIdle(device_); }
 }  // namespace platform::graphics_wrapper

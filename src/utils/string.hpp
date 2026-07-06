@@ -1,15 +1,16 @@
 #ifndef SRC_UTILS_STRING_HPP_
 #define SRC_UTILS_STRING_HPP_
 
-#include "types.hpp"
+#include <cstdint>
+
 #include "../../src/utils/dsa/hash_table.hpp"
 
 namespace utils::string {
-WChar* getLocalizedString(const char* str) noexcept;
+wchar_t* get_localized_string(const char* str) noexcept;
 
 class IStringPool {
  public:
-    using SID = U32;
+    using SID = uint32_t;
     IStringPool(const IStringPool&) = delete;
     IStringPool(const IStringPool&&) = delete;
 
@@ -22,7 +23,7 @@ class IStringPool {
     const char* find(const SID id) const noexcept { return table_[id % size_]; }
 
  private:
-    const U32 size_ = 256;
+    const uint32_t size_ = 256;
 
     IStringPool() noexcept : table_(size_) {}
 

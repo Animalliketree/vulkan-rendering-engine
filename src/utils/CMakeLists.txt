@@ -3,15 +3,14 @@ add_subdirectory(dsa)
 add_library(Utils)
 target_sources(Utils
     PRIVATE
-        readfile.cpp
+        read_file.cpp
         string.cpp
 
     PUBLIC
         FILE_SET HEADERS
         FILES
-            readfile.hpp
+            read_file.hpp
             string.hpp
-            types.hpp
 )
 
 target_compile_options(Utils PRIVATE -Wall -Wextra -std=c++20)

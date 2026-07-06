@@ -32,13 +32,13 @@ class DoubleStackAllocator {
      * @brief Swaps the current buffer with the other buffer.
      * 
      */
-    inline void swapBuffers() noexcept { idx_ = (uint8_t)!idx_; }
+    inline void swap_buffers() noexcept { idx_ = (uint8_t)!idx_; }
 
     /**
      * @brief Clears the current buffer.
      * 
      */
-    inline void clearCurrentBuffer() noexcept { stack_[idx_].clear(); }
+    inline void clear_current_buffer() noexcept { stack_[idx_].clear(); }
 
     /**
      * @brief Allocate n bytes to the current buffer.
@@ -63,7 +63,7 @@ class DoubleStackAllocator {
      * 
      * @param target: the final size of the current stack. 
      */
-    inline void freeToMarker(Marker marker) noexcept { stack_[idx_].freeToMarker(marker); }
+    inline void free_to_marker(Marker marker) noexcept { stack_[idx_].free_to_marker(marker); }
 
  private:
     uint8_t idx_ = 0;

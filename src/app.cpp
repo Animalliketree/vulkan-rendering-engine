@@ -40,7 +40,7 @@ App::~App() noexcept {
     SDL_Quit();
 }
 
-VkSurfaceKHR App::createVulkanSurface(const VkInstance instance) const noexcept {
+VkSurfaceKHR App::create_vulkan_surface(const VkInstance instance) const noexcept {
     VkSurfaceKHR surface;
     bool success = SDL_Vulkan_CreateSurface(window_, instance,
                                             nullptr, &surface);
@@ -51,7 +51,7 @@ VkSurfaceKHR App::createVulkanSurface(const VkInstance instance) const noexcept 
     return surface;
 }
 
-bool App::pollEvent(SDL_Event& event) const noexcept {
+bool App::poll_event(SDL_Event& event) const noexcept {
 #ifdef _DEBUG
     printf("Calling method App::pollEvent(event)\n");
 #endif

@@ -49,7 +49,7 @@ class StackAllocator {
      * 
      * @param marker
      */
-    void freeToMarker(Marker marker) noexcept;
+    void free_to_marker(Marker marker) noexcept;
 
     /**
      * @brief Clears the entire stack.
@@ -79,7 +79,7 @@ class StackAllocator {
      * @return T*: pointer to the start of the block.
      */
     template<class T>
-    T* allocateAligned(size_type n, uint16_t alignment) noexcept;
+    T* allocate_aligned(size_type n, uint16_t alignment) noexcept;
 
     size_type size() const noexcept { return top_marker_ - base_marker_; }
     size_type max_size() const noexcept { return SIZE_MAX; }

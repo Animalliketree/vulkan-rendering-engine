@@ -6,16 +6,16 @@
 #indlude <cstdio>
 #endif
 
-#include "types.hpp"
+#include <cstdint>
 
 namespace {
-constexpr std::array<U32, 256> createTableCRC32(const U32 gen_polynomial) noexcept {
-    std::array<U32, 256> table;
-    for (U16 i = 0; i < 256; i++) {
-        U32 current = static_cast<U32>(i << 24);
-        for (U8 bit = 0; bit < 8; bit++) {
+constexpr std::array<uint32_t, 256> create_table_crc_32(const uint32_t gen_polynomial) noexcept {
+    std::array<uint32_t, 256> table;
+    for (uint16_t i = 0; i < 256; i++) {
+        uint32_t current = static_cast<uint32_t>(i << 24);
+        for (uint8_t bit = 0; bit < 8; bit++) {
             if ((current & 0x8000'0000) != 0)
-                current = (U32)((current << 1) ^ gen_polynomial);
+                current = (uint32_t)((current << 1) ^ gen_polynomial);
             else
                 current <<= 1;
         }
@@ -26,16 +26,16 @@ constexpr std::array<U32, 256> createTableCRC32(const U32 gen_polynomial) noexce
     return table;
 }
 
-constexpr auto crc_table = createTableCRC32(0x1234'5678);
+constexpr auto crc_table = create_table_crc_32(0x1234'5678);
 
-constexpr U32 crc32(const char* str) noexcept {
+constexpr uint32_t crc_32(const char* str) noexcept {
 #ifdef _DEBUG
     printf("Calling function crc32(str)\n");
 #endif
-    U32 shift_register = 0x0000'0000;
+    uint32_t shift_register = 0x0000'0000;
 
     for (auto it = str; *it != '\0'; ++it) {
-        U8 byte = static_cast<U8>((shift_register >> 24) ^ static_cast<U8>(*it));
+        uint8_t byte = static_cast<uint8_t>((shift_register >> 24) ^ static_cast<uint8_t>(*it));
         shift_register = (shift_register << 8) ^ crc_table[byte];
     }
 
@@ -44,13 +44,13 @@ constexpr U32 crc32(const char* str) noexcept {
 }  // namespace
 
 namespace utils::string {
-WChar* getLocalizedString(const char* str) noexcept;
+wchar_t* get_localized_string(const char* str) noexcept;
 
 IStringPool::SID IStringPool::intern(const char* str) noexcept {
 #ifdef _DEBUG
     printf("Calling method IStringPool::intern(str)\n");
 #endif
-    SID sid = crc32(str);
+    SID sid = crc_32(str);
     if (table_[sid] == nullptr)
         table_.insert(sid, str);
     return sid;

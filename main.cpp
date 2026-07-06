@@ -35,15 +35,14 @@ int main() {
     bool done = false;
     while (!done) {
         SDL_Event event;
-        const std::chrono::time_point kStartTime
-            = std::chrono::high_resolution_clock::now();
+        const std::chrono::time_point kStartTime = std::chrono::high_resolution_clock::now();
         quill::info(logger, "FPS: {}", 1 / delta_time);
 
         single_frame_allocator.clear();
-        double_buf_allocator.swapBuffers();
-        double_buf_allocator.clearCurrentBuffer();
+        double_buf_allocator.swap_buffers();
+        double_buf_allocator.clear_current_buffer();
 
-        while (application.pollEvent(event)) {
+        while (application.poll_event(event)) {
             switch (event.type) {
             case SDL_EVENT_QUIT:
                 done = true;
@@ -53,17 +52,10 @@ int main() {
             }
         }
 
-        renderer.drawFrame();
+        renderer.draw_frame();
 
-
-
-
-
-
-        std::chrono::time_point end_time
-            = std::chrono::high_resolution_clock::now();
-        delta_time = std::chrono::duration<float>
-            (end_time - kStartTime).count();
+        std::chrono::time_point end_time = std::chrono::high_resolution_clock::now();
+        delta_time = std::chrono::duration<float>(end_time - kStartTime).count();
     }
 
     return 0;

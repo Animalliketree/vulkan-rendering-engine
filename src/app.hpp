@@ -14,8 +14,8 @@ class App {
     ~App() noexcept;
     App& operator=(const App&) = delete;
 
-    VkSurfaceKHR createVulkanSurface(const VkInstance) const noexcept;
-    bool pollEvent(SDL_Event& event) const noexcept;
+    VkSurfaceKHR create_vulkan_surface(const VkInstance) const noexcept;
+    bool poll_event(SDL_Event& event) const noexcept;
 
  private:
     SDL_Window* window_;

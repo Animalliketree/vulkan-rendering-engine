@@ -21,16 +21,18 @@ class GraphicsContext{
     GraphicsContext();
     ~GraphicsContext();
 
-    VkFormat findDesiredFormat(
+    VkFormat find_desired_format(
         const std::vector<VkFormat>& candidates,
         const VkImageTiling tiling,
-        const VkFormatFeatureFlags features) const noexcept;
+        const VkFormatFeatureFlags features
+    ) const noexcept;
 
-    uint32_t findMemoryType(
+    uint32_t find_memory_type(
         const uint32_t type_filter,
-        const VkMemoryPropertyFlags prop_flags) const noexcept;
+        const VkMemoryPropertyFlags prop_flags
+    ) const noexcept;
 
-    void waitIdle() const noexcept;
+    void wait_idle() const noexcept;
 
     VkInstance instance_;
     VkPhysicalDevice physical_device_;
@@ -40,7 +42,7 @@ class GraphicsContext{
     VkQueue graphics_queue_;
  private:
 
-    uint32_t getQueueFamilyIndex(const VkPhysicalDevice device) const noexcept;
+    uint32_t get_queue_family_index(const VkPhysicalDevice device) const noexcept;
 
 };
 }  // namespace platform::graphics_wrapper

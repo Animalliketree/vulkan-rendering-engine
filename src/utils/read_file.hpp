@@ -7,13 +7,12 @@
  * directory of this repository for more details.
  */
 
-#ifndef READFILE_HPP_
-#define READFILE_HPP_
+#ifndef SRC_UTILS_READ_FILE_HPP_
+#define SRC_UTILS_READ_FILE_HPP_
 
+#include <cstdint>
 #include <vector>
 
-#include "types.hpp"
+std::vector<uint8_t> read_file(const char* file_name);
 
-std::vector<U8> readFile(const char* file_name);
-
-#endif  // READFILE_HPP_
+#endif  // SRC_UTILS_READ_FILE_HPP_

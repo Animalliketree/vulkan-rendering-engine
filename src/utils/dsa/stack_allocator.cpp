@@ -29,7 +29,7 @@ StackAllocator::~StackAllocator() noexcept {
     top_marker_ = nullptr;
 }
 
-void StackAllocator::freeToMarker(Marker marker) noexcept {
+void StackAllocator::free_to_marker(Marker marker) noexcept {
 #ifdef _DEBUG
     printf("Calling method StackAllocator::freeToMarker(marker)\n");
 #endif
@@ -41,7 +41,7 @@ void StackAllocator::clear() noexcept {
 #ifdef _DEBUG
     printf("Calling method StackAllocator::clear()\n");
 #endif
-    freeToMarker(base_marker_);
+    free_to_marker(base_marker_);
 }
 
 template<class T>
@@ -58,7 +58,7 @@ T* StackAllocator::allocate(size_type n) noexcept {
 }
 
 template<class T>
-T* StackAllocator::allocateAligned(
+T* StackAllocator::allocate_aligned(
     size_type n,
     uint16_t alignment
 ) noexcept {
