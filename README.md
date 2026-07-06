@@ -35,12 +35,15 @@ The following libraries are required to run the program:
 To run the program, simply go to the repository and run `./VoxelEngine`.
 
 ## Using the Program
-The program is currently only usable by running it. If you want to add code to the program, see the contributions section.
+The program is currently only usable by running it. If you want to add code to the program, see
+the contributions section.
 
 ## How to Contribute
-You can contribute with pull requests. If there's any part of the code that you can rewrite, then that works too. I will review every request by hand before adding it to the next version.
+You can contribute with pull requests. If there's any part of the code that you can rewrite, then
+that works too. I will review every request by hand before adding it to the next version.
 
-I (try to) follow Google's [C++ Style Guide](https://google.github.io/styleguide/cppguide.html).
+I (try to) follow [Rust's style guide](https://doc.rust-lang.org/style-guide) as much as C++ would
+allow. (For function definitions, for example, please do it without the trailing return).
 For documentation, follow LSST's [documentation guidelines](https://developer.lsst.io/cpp/api-docs.html).
 
 ## Gallery
