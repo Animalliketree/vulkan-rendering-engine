@@ -11,19 +11,18 @@
 #define SRC_UTILS_DSA_STACK_ALLOCATOR_HPP_
 
 #include <cstddef>
-
-#include "../../../src/utils/types.hpp"
+#include <cstdint>
 
 namespace utils::dsa {
 class StackAllocator {
  public:
     // Types mentioned in C++'s Container named requirements.
-    using value_type = U8;
+    using value_type = uint8_t;
     using reference = value_type&;
     using const_reference = const value_type&;
     using size_type = std::size_t;
 
-    using Marker = U8*;
+    using Marker = uint8_t*;
 
     constexpr StackAllocator() noexcept = default;
 
@@ -65,7 +64,7 @@ class StackAllocator {
      * @param n: The number of bytes to allocate.
      * @return T*: A pointer to the newly-allocated block.
      */
-    template<class T = U8>
+    template<class T = uint8_t>
     T* allocate(size_type n) noexcept;
 
     /**
@@ -80,7 +79,7 @@ class StackAllocator {
      * @return T*: pointer to the start of the block.
      */
     template<class T>
-    T* allocateAligned(size_type n, U16 alignment) noexcept;
+    T* allocateAligned(size_type n, uint16_t alignment) noexcept;
 
     size_type size() const noexcept { return top_marker_ - base_marker_; }
     size_type max_size() const noexcept { return SIZE_MAX; }

@@ -2,19 +2,19 @@
 #define SRC_UTILS_DSA_DOUBLE_STACK_ALLOCATOR_
 
 #include <cstddef>
+#include <cstdint>
 
 #include "stack_allocator.hpp"
-#include "../types.hpp"
 
 namespace utils::dsa {
 class DoubleStackAllocator {
  public:
-    using value_type = U8;
+    using value_type = uint8_t;
     using reference = value_type&;
     using const_reference = const value_type&;
     using size_type = std::size_t;
 
-    using Marker = U8*;
+    using Marker = uint8_t*;
 
     DoubleStackAllocator() noexcept = default;
 
@@ -32,7 +32,7 @@ class DoubleStackAllocator {
      * @brief Swaps the current buffer with the other buffer.
      * 
      */
-    inline void swapBuffers() noexcept { idx_ = (U8)!idx_; }
+    inline void swapBuffers() noexcept { idx_ = (uint8_t)!idx_; }
 
     /**
      * @brief Clears the current buffer.
@@ -66,7 +66,7 @@ class DoubleStackAllocator {
     inline void freeToMarker(Marker marker) noexcept { stack_[idx_].freeToMarker(marker); }
 
  private:
-    U8 idx_ = 0;
+    uint8_t idx_ = 0;
     StackAllocator stack_[2];
 };
 }  // namespace utils::dsa

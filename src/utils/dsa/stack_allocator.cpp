@@ -10,9 +10,8 @@
 #include "../../../src/utils/dsa/stack_allocator.hpp"
 
 #include <cassert>
+#include <cstdint>
 #include <type_traits>
-
-#include "../../../src/utils/types.hpp"
 
 #ifdef _DEBUG
 #include <cstdio>
@@ -21,16 +20,10 @@
 namespace utils::dsa {
 StackAllocator::StackAllocator(const size_type n_bytes) noexcept :
         n_(n_bytes) {
-#ifdef _DEBUG
-    printf("Calling StackAllocator constructor\n");
-#endif
-    base_marker_ = new U8[n_];
+    base_marker_ = new uint8_t[n_];
 }
 
 StackAllocator::~StackAllocator() noexcept {
-#ifdef _DEBUG
-    printf("Calling StackAllocator destructor\n");
-#endif
     delete base_marker_;
     base_marker_ = nullptr;
     top_marker_ = nullptr;
@@ -67,7 +60,7 @@ T* StackAllocator::allocate(size_type n) noexcept {
 template<class T>
 T* StackAllocator::allocateAligned(
     size_type n,
-    U16 alignment
+    uint16_t alignment
 ) noexcept {
 #ifdef _DEBUG
     printf("Calling method StackAllocator::allocateAligned(n, alignment)\n");
