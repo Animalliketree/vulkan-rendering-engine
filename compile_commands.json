@@ -1,0 +1,38 @@
+[
+{
+  "directory": "/home/arboivin/alix-baque/maison/projets/voxel-engine",
+  "command": "/usr/bin/c++  -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa/. -Wall -Wextra -Wfloat-equal -Wundef -Wshadow -Wpointer-arith -Wcast-align -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default -Wconversion -Wunreachable-code -std=c++20 -o CMakeFiles/VoxelEngine.dir/Unity/unity_0_cxx.cxx.o -c /home/arboivin/alix-baque/maison/projets/voxel-engine/CMakeFiles/VoxelEngine.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/arboivin/alix-baque/maison/projets/voxel-engine/CMakeFiles/VoxelEngine.dir/Unity/unity_0_cxx.cxx",
+  "output": "CMakeFiles/VoxelEngine.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src",
+  "command": "/usr/bin/c++  -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/graphics -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa/. -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/. -Wall -Wextra -Wfloat-equal -Wundef -Wshadow -Wpointer-arith -Wcast-align -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default -Wconversion -Wunreachable-code -std=c++20 -o CMakeFiles/App.dir/Unity/unity_0_cxx.cxx.o -c /home/arboivin/alix-baque/maison/projets/voxel-engine/src/CMakeFiles/App.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/CMakeFiles/App.dir/Unity/unity_0_cxx.cxx",
+  "output": "src/CMakeFiles/App.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/graphics",
+  "command": "/usr/bin/c++  -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/graphics -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa/. -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/. -Wall -Wextra -Wfloat-equal -Wundef -Wshadow -Wpointer-arith -Wcast-align -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default -Wconversion -Wunreachable-code -g -D_DEBUG -std=c++20 -o CMakeFiles/Graphics.dir/Unity/unity_0_cxx.cxx.o -c /home/arboivin/alix-baque/maison/projets/voxel-engine/src/graphics/CMakeFiles/Graphics.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/graphics/CMakeFiles/Graphics.dir/Unity/unity_0_cxx.cxx",
+  "output": "src/graphics/CMakeFiles/Graphics.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils",
+  "command": "/usr/bin/c++  -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/. -Wall -Wextra -std=c++20 -fdiagnostics-all-candidates -o CMakeFiles/Utils.dir/Unity/unity_0_cxx.cxx.o -c /home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/CMakeFiles/Utils.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/CMakeFiles/Utils.dir/Unity/unity_0_cxx.cxx",
+  "output": "src/utils/CMakeFiles/Utils.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa",
+  "command": "/usr/bin/c++  -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa -I/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa/. -Wall -Wextra -Wfloat-equal -Wundef -Wshadow -Wpointer-arith -Wcast-align -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default -Wconversion -Wunreachable-code -g -D_DEBUG -std=c++20 -o CMakeFiles/DSA.dir/Unity/unity_0_cxx.cxx.o -c /home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa/CMakeFiles/DSA.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src/utils/dsa/CMakeFiles/DSA.dir/Unity/unity_0_cxx.cxx",
+  "output": "src/utils/dsa/CMakeFiles/DSA.dir/Unity/unity_0_cxx.cxx.o"
+},
+{
+  "directory": "/home/arboivin/alix-baque/maison/projets/voxel-engine/tests",
+  "command": "/usr/bin/c++    -o CMakeFiles/Tests.dir/Unity/unity_0_cxx.cxx.o -c /home/arboivin/alix-baque/maison/projets/voxel-engine/tests/CMakeFiles/Tests.dir/Unity/unity_0_cxx.cxx",
+  "file": "/home/arboivin/alix-baque/maison/projets/voxel-engine/tests/CMakeFiles/Tests.dir/Unity/unity_0_cxx.cxx",
+  "output": "tests/CMakeFiles/Tests.dir/Unity/unity_0_cxx.cxx.o"
+}
+]

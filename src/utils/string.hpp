@@ -14,13 +14,17 @@ class IStringPool {
     IStringPool(const IStringPool&) = delete;
     IStringPool(const IStringPool&&) = delete;
 
-    static IStringPool& get() noexcept {
+    static IStringPool&
+    get() noexcept {
         static IStringPool instance;
         return instance;
     }
 
-    SID intern(const char* str) noexcept;
-    const char* find(const SID id) const noexcept { return table_[id % size_]; }
+    SID
+    intern(const char* str) noexcept;
+
+    const char*
+    find(const SID id) const noexcept { return table_[id % size_]; }
 
  private:
     const uint32_t size_ = 256;

@@ -8,6 +8,9 @@ target_sources(Graphics
     PRIVATE
         vulkan_renderer_setup.cpp
         vulkan_renderer.cpp
+        vk_fn.cpp
+        vk_context.cpp
+        vk_swapchain.cpp
 
     PUBLIC
         FILE_SET HEADERS
@@ -19,7 +22,6 @@ target_link_libraries(Graphics
     PUBLIC
         DSA
         Utils
-        Platform
         SDL3
         quill::quill
         volk

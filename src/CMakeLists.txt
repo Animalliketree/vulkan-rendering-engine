@@ -2,7 +2,6 @@ find_library(Graphics graphics)
 
 add_subdirectory(graphics)
 add_subdirectory(utils)
-add_subdirectory(platform)
 
 add_library(App)
 target_sources(App

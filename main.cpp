@@ -23,10 +23,8 @@ int main() {
 #ifdef _DEBUG
     printf("Calling main()\n");
 #endif
-    quill::Logger* logger = quill::simple_logger();
-
     app::App application;
-    graphics::vk_renderer::VulkanRenderer renderer(application);
+    graphics::VulkanRenderer renderer(application);
 
     utils::dsa::StackAllocator single_frame_allocator(128);
     utils::dsa::DoubleStackAllocator double_buf_allocator(128);
@@ -36,7 +34,7 @@ int main() {
     while (!done) {
         SDL_Event event;
         const std::chrono::time_point kStartTime = std::chrono::high_resolution_clock::now();
-        quill::info(logger, "FPS: {}", 1 / delta_time);
+        printf("FPS: %.0f\n", 1 / delta_time);
 
         single_frame_allocator.clear();
         double_buf_allocator.swap_buffers();
@@ -52,7 +50,7 @@ int main() {
             }
         }
 
-        renderer.draw_frame();
+        renderer.draw_frame(delta_time);
 
         std::chrono::time_point end_time = std::chrono::high_resolution_clock::now();
         delta_time = std::chrono::duration<float>(end_time - kStartTime).count();

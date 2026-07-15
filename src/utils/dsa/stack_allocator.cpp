@@ -19,7 +19,8 @@
 
 namespace utils::dsa {
 StackAllocator::StackAllocator(const size_type n_bytes) noexcept :
-        n_(n_bytes) {
+    n_(n_bytes)
+{
     base_marker_ = new uint8_t[n_];
 }
 
@@ -29,26 +30,20 @@ StackAllocator::~StackAllocator() noexcept {
     top_marker_ = nullptr;
 }
 
-void StackAllocator::free_to_marker(Marker marker) noexcept {
-#ifdef _DEBUG
-    printf("Calling method StackAllocator::freeToMarker(marker)\n");
-#endif
+void
+StackAllocator::free_to_marker(Marker marker) noexcept {
     assert(marker >= base_marker_);
     top_marker_ = marker;
 }
 
-void StackAllocator::clear() noexcept {
-#ifdef _DEBUG
-    printf("Calling method StackAllocator::clear()\n");
-#endif
+void
+StackAllocator::clear() noexcept {
     free_to_marker(base_marker_);
 }
 
 template<class T>
-T* StackAllocator::allocate(size_type n) noexcept {
-#ifdef _DEBUG
-    printf("Calling method StackAllocator::allocate(n)\n");
-#endif
+T*
+StackAllocator::allocate(size_type n) noexcept requires(std::is_trivially_destructible_v<T>) {
     static_assert(std::is_trivially_destructible_v<T>,
                   "Allocated data must be trivially destructible!");
     assert(n % sizeof(T) == 0);
@@ -58,13 +53,11 @@ T* StackAllocator::allocate(size_type n) noexcept {
 }
 
 template<class T>
-T* StackAllocator::allocate_aligned(
+T*
+StackAllocator::allocate_aligned(
     size_type n,
     uint16_t alignment
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling method StackAllocator::allocateAligned(n, alignment)\n");
-#endif
     static_assert(std::is_trivially_destructible_v<T>,
                   "Allocated data must be trivially destructible!");
 

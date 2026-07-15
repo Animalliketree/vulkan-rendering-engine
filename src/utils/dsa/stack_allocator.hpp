@@ -12,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace utils::dsa {
 class StackAllocator {
@@ -24,14 +25,16 @@ class StackAllocator {
 
     using Marker = uint8_t*;
 
-    constexpr StackAllocator() noexcept = default;
+    constexpr
+    StackAllocator() noexcept = default;
 
     /**
      * @brief Construct a new Stack Allocator object with the given total size.
      * 
      * @param n_bytes 
      */
-    explicit StackAllocator(const size_type n_bytes) noexcept;
+    explicit
+    StackAllocator(const size_type n_bytes) noexcept;
 
     StackAllocator(const StackAllocator&) noexcept {}
 
@@ -42,20 +45,23 @@ class StackAllocator {
      * 
      * @return Marker 
      */
-    Marker marker() const noexcept { return top_marker_; }
+    Marker
+    marker() const noexcept { return top_marker_; }
 
     /**
      * @brief Empties the stack to the specified marker.
      * 
      * @param marker
      */
-    void free_to_marker(Marker marker) noexcept;
+    void
+    free_to_marker(Marker marker) noexcept;
 
     /**
      * @brief Clears the entire stack.
      * 
      */
-    void clear() noexcept;
+    void
+    clear() noexcept;
 
     /**
      * @brief Allocates an n-byte block to the stack.
@@ -65,7 +71,9 @@ class StackAllocator {
      * @return T*: A pointer to the newly-allocated block.
      */
     template<class T = uint8_t>
-    T* allocate(size_type n) noexcept;
+    T*
+    allocate(size_type n) noexcept
+        requires(std::is_trivially_destructible_v<T>);
 
     /**
      * @brief Allocates a new block of a given size at a specified alignment.
@@ -79,26 +87,35 @@ class StackAllocator {
      * @return T*: pointer to the start of the block.
      */
     template<class T>
-    T* allocate_aligned(size_type n, uint16_t alignment) noexcept;
+    T*
+    allocate_aligned(size_type n, uint16_t alignment) noexcept;
 
-    size_type size() const noexcept { return top_marker_ - base_marker_; }
-    size_type max_size() const noexcept { return SIZE_MAX; }
-    bool empty() const noexcept { return !(top_marker_ == base_marker_); }
+    size_type
+    size() const noexcept { return top_marker_ - base_marker_; }
 
-    void swap(StackAllocator& other) noexcept {
+    size_type
+    max_size() const noexcept { return SIZE_MAX; }
+
+    bool
+    empty() const noexcept { return !(top_marker_ == base_marker_); }
+
+    void
+    swap(StackAllocator& other) noexcept {
         StackAllocator tmp(*this);
         *this = other;
         other = tmp;
     }
 
-    StackAllocator operator=(const StackAllocator& other) noexcept {
+    StackAllocator
+    operator=(const StackAllocator& other) noexcept {
         return StackAllocator(other);
     }
 
-    bool operator==(const StackAllocator&) const noexcept { return true; }
+    bool
+    operator==(const StackAllocator&) const noexcept { return true; }
 
-    bool operator!=(const StackAllocator* other) const noexcept
-    { return !(this == other); }
+    bool
+    operator!=(const StackAllocator&) const noexcept { return false; }
 
  private:
     Marker top_marker_ = nullptr;

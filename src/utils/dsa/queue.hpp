@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <utility>
 
+namespace utils::dsa {
 template<class T, std::size_t N>
 class StaticQueue {
  public:
@@ -14,9 +15,8 @@ class StaticQueue {
     using const_reference = const value_type&;
     using size_type = std::size_t;
 
-    StaticQueue() noexcept {
-        static_assert(std::is_default_constructible_v<T>, "Type should be default-constructible");
-    }
+    StaticQueue() noexcept
+        requires std::is_default_constructible_v<T> && std::is_trivially_destructible_v<T>;
 
     ~StaticQueue() noexcept = default;
 
@@ -124,5 +124,6 @@ class StaticQueue {
     size_type end_ = 0;
     size_type count_ = 0;
 };
+} // namespace utils::dsa
 
-#endif  // SRC_UTILS_DSA_QUEUE_HPP_
+#endif // SRC_UTILS_DSA_QUEUE_HPP_
