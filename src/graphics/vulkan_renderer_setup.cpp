@@ -12,50 +12,51 @@
 #include <cstdint>
 #include <vector>
 #include <volk.h>
-#include <vulkan/vulkan_core.h>
 
 #include "../../src/graphics/vulkan_renderer.hpp"
+#include "../../src/utils/log.hpp"
 #include "vk_fn.hpp"
-
-namespace {
-}  // namespace
+#include "vk_swapchain.hpp"
 
 namespace graphics {
 VulkanResult<utils::None>
 VulkanRenderer::create_descriptor_sets() noexcept {
 #ifdef _DEBUG
-    printf("Calling method VulkanRenderer::create_descriptor_sets()\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called VulkanRenderer::create_descriptor_sets()");
 #endif
     assert(descriptor_pool_ != nullptr);
-    assert(uniform_buffers_.size() == kMaxFramesInFlight);
+    assert(uniform_buffers_.size() == SwapchainManager::kMaxFramesInFlight);
 
-    std::vector<VkDescriptorSetLayout> layouts(kMaxFramesInFlight, descriptor_set_layout_);
-    descriptor_sets_.resize(kMaxFramesInFlight);
+    std::vector<VkDescriptorSetLayout> layouts(
+        SwapchainManager::kMaxFramesInFlight,
+        descriptor_set_layout_
+    );
+    descriptor_sets_.resize(SwapchainManager::kMaxFramesInFlight);
 
     allocate_descriptor_sets(
         context_.device(),
         descriptor_pool_,
-        kMaxFramesInFlight,
+        SwapchainManager::kMaxFramesInFlight,
         layouts.data(),
         descriptor_sets_.data()
     ).expect("Should have allocated descriptor sets");
 
-    for (uint32_t i = 0; i < kMaxFramesInFlight; i++) {
+    for (uint32_t i = 0; i < SwapchainManager::kMaxFramesInFlight; i++) {
         const VkDescriptorBufferInfo buf_info{
             .buffer = uniform_buffers_[i].buffer,
             .offset = 0,
-            .range = VK_WHOLE_SIZE,
+            .range  = VK_WHOLE_SIZE,
         };
         const VkWriteDescriptorSet write_info{
             .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-            .pNext = nullptr,
-            .dstSet = descriptor_sets_[i],
-            .dstBinding = 0,
-            .dstArrayElement = 0,
-            .descriptorCount = 1,
-            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-            .pImageInfo = nullptr,
-            .pBufferInfo = &buf_info,
+            .pNext            = nullptr,
+            .dstSet           = descriptor_sets_[i],
+            .dstBinding       = 0,
+            .dstArrayElement  = 0,
+            .descriptorCount  = 1,
+            .descriptorType   = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+            .pImageInfo       = nullptr,
+            .pBufferInfo      = &buf_info,
             .pTexelBufferView = nullptr,
         };
 
@@ -68,14 +69,14 @@ VulkanRenderer::create_descriptor_sets() noexcept {
 void
 VulkanRenderer::create_uniform_buffers() noexcept {
 #ifdef _DEBUG
-    printf("Calling method VulkanRenderer::create_uniform_buffers()\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called VulkanRenderer::create_uniform_buffers()");
 #endif
     assert(uniform_buffers_.empty() && uniform_buffer_maps_.empty());
 
     constexpr VkDeviceSize buf_size = sizeof(ShaderData);
 
-    uniform_buffers_.resize(kMaxFramesInFlight);
-    uniform_buffer_maps_.resize(kMaxFramesInFlight);
+    uniform_buffers_.resize(    SwapchainManager::kMaxFramesInFlight);
+    uniform_buffer_maps_.resize(SwapchainManager::kMaxFramesInFlight);
 
     for (uint32_t i = 0; i < uniform_buffer_maps_.size(); i++) {
         void* data = nullptr;

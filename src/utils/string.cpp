@@ -2,10 +2,6 @@
 
 #include <array>
 
-#ifdef _DEBUG
-#indlude <cstdio>
-#endif
-
 #include <cstdint>
 
 namespace {
@@ -31,9 +27,6 @@ constexpr auto crc_table = create_table_crc_32(0x1234'5678);
 
 constexpr uint32_t
 crc_32(const char* str) noexcept {
-#ifdef _DEBUG
-    printf("Calling function crc_32(str)\n");
-#endif
     uint32_t shift_register = 0x0000'0000;
 
     for (auto it = str; *it != '\0'; ++it) {
@@ -51,9 +44,6 @@ get_localized_string(const char* str) noexcept;
 
 IStringPool::SID
 IStringPool::intern(const char* str) noexcept {
-#ifdef _DEBUG
-    printf("Calling method IStringPool::intern(str)\n");
-#endif
     SID sid = crc_32(str);
     if (table_[sid] == nullptr)
         table_.insert(sid, str);

@@ -13,16 +13,16 @@
 #include <volk.h>
 
 #include <cstdint>
-#include <volk.h>
 
 #include "../../src/app.hpp"
 #include "../../src/utils/result.hpp"
 #include "common.hpp"
+#include "../../src/utils/log.hpp"
 
 namespace graphics {
 class GraphicsContext {
  public:
-    GraphicsContext(app::App& a);
+    GraphicsContext(app::App&, utils::Logger&) noexcept;
     ~GraphicsContext();
 
     const VkInstance&
@@ -69,11 +69,12 @@ class GraphicsContext {
         const VkDeviceSize buffer_size
     ) noexcept;
 
-    template<typename T, size_t N>
+    template<class T>
     [[nodiscard("Buffer must be manually freed and destroyed")]]
     utils::Result<BufferHandle, VkResult>
     load_data_onto_device(
-        const std::array<T, N> data,
+        const T* data,
+        const size_t count,
         const VkBufferUsageFlags usage
     ) noexcept;
 
@@ -81,6 +82,7 @@ class GraphicsContext {
     wait_idle() const noexcept;
 
  private:
+    utils::Logger& logger_;
     VkInstance instance_ = nullptr;
     PhysicalDeviceInfo physical_device_{};
     VkDevice device_ = nullptr;

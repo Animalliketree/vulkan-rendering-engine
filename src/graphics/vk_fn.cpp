@@ -9,10 +9,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "../../src/graphics/common.hpp"
-
-#ifdef _DEBUG
-#include <cstdio>
-#endif
+#include "../../src/utils/mesh_types.hpp"
 
 namespace {
 #ifdef _DEBUG
@@ -20,7 +17,6 @@ const std::vector<char const*> kValidationLayers = {"VK_LAYER_KHRONOS_validation
 
 bool
 validation_layers_supported() {
-    printf("Calling function validationLayersSupported()\n");
     uint32_t num_props;
     vkEnumerateInstanceLayerProperties(&num_props, nullptr);
     std::vector<VkLayerProperties> layer_props(num_props);
@@ -51,41 +47,27 @@ inline T min(T a, T b) noexcept { return a <= b ? a : b; }
 
 std::vector<const char*>
 get_instance_extensions() noexcept {
-#ifdef _DEBUG
-    printf("Calling function getInstanceExtensions()\n");
-#endif
-
     uint32_t num_instance_extensions;
     const char* const* instance_extensions = SDL_Vulkan_GetInstanceExtensions(
         &num_instance_extensions
     );
     assert(instance_extensions != nullptr);
 
-    uint32_t num_extensions;
-    const char** extensions;
-    num_extensions = num_instance_extensions;
-    extensions = (const char**)(malloc(num_extensions * sizeof(const char*)));
-    memcpy(&extensions[0], instance_extensions, num_instance_extensions * sizeof(const char*));
-
-    std::vector<const char*> ext_vec;
-    for (uint32_t i = 0 ; i < num_extensions; i++) {
-        ext_vec.push_back(extensions[i]);
+    std::vector<const char*> ext_vec(num_instance_extensions);
+    for (uint32_t i = 0; i < num_instance_extensions; ++i) {
+        ext_vec[i] = instance_extensions[i];
     }
 
 #ifdef _DEBUG
     ext_vec.push_back(VK_EXT_DEBUG_REPORT_EXTENSION_NAME);
 #endif
 
-    free(extensions);
     return ext_vec;
 }
 
 VkSurfaceFormatKHR
 choose_from_list(const std::vector<VkSurfaceFormatKHR> fmts) noexcept {
-#ifdef _DEBUG
-    printf("Calling function chooseFromList(fmts)\n");
     assert(fmts.size() > 0);
-#endif
     const VkFormat kDesiredFmt = VK_FORMAT_B8G8R8A8_SRGB;
     for (VkSurfaceFormatKHR format : fmts) {
         if (format.format == kDesiredFmt) return format;
@@ -96,9 +78,6 @@ choose_from_list(const std::vector<VkSurfaceFormatKHR> fmts) noexcept {
 
 VkExtent2D
 choose_swap_extent(const VkSurfaceCapabilitiesKHR& cap) noexcept {
-#ifdef _DEBUG
-    printf("Calling function choose_swap_extent(cap)\n");
-#endif
     if (cap.currentExtent.width != UINT32_MAX)
         return cap.currentExtent;
     else return {
@@ -109,9 +88,6 @@ choose_swap_extent(const VkSurfaceCapabilitiesKHR& cap) noexcept {
 
 VkPresentModeKHR
 choose_from_list(const std::vector<VkPresentModeKHR> modes) noexcept {
-#ifdef _DEBUG
-    printf("Calling function choose_from_list(modes)\n");
-#endif
     assert(modes.size() > 0);
 
     const VkPresentModeKHR kDesiredMode = VK_PRESENT_MODE_MAILBOX_KHR;
@@ -173,9 +149,6 @@ allocate_descriptor_sets(
 
 VulkanResult<VkInstance>
 create_instance(const VkApplicationInfo& app_info) noexcept {
-#ifdef _DEBUG
-    printf("Calling function create_instance()\n");
-#endif
     VkInstance instance;
     // Handle extensions
     std::vector<const char*> extensions = get_instance_extensions();
@@ -209,9 +182,6 @@ create_swapchain(
     const VkSurfaceKHR surface,
     const VkSwapchainKHR old_swapchain
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling function create_swapchain(physical_device, device, surface, conf)\n");
-#endif
     assert(physical_device && device && surface);
 
     SwapchainHandle swapchain;
@@ -305,9 +275,6 @@ create_image_view(
     const VkFormat fmt,
     const VkImageAspectFlags aspect
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling function createImageView(device, img, fmt, aspect)\n");
-#endif
     VkImageView view;
 
     const VkImageViewCreateInfo info{
@@ -334,9 +301,6 @@ create_image_view(
 
 VulkanResult<VkCommandPool>
 create_command_pool(const VkDevice device, const uint32_t queue_family_index) noexcept {
-#ifdef _DEBUG
-    printf("Calling function createCommandPool(device, queue_family_index)\n");
-#endif
     const VkCommandPoolCreateInfo pool_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         .pNext            = nullptr,
@@ -356,9 +320,6 @@ create_descriptor_pool(
     const VkDescriptorType type,
     const uint32_t n_descriptors
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling function createDescriptorPool(device, type, n_descriptors)\n");
-#endif
     VkDescriptorPool pool;
 
     const VkDescriptorPoolSize size{
@@ -381,10 +342,6 @@ create_descriptor_pool(
 
 VulkanResult<VkDescriptorSetLayout>
 create_descriptor_set_layout(const VkDevice device) noexcept {
-#ifdef _DEBUG
-    printf("Calling function createDescriptorSetLayout(device)\n");
-#endif
-
     VkDescriptorSetLayout set_layout;
 
     constexpr VkDescriptorSetLayoutBinding ubo_binding{
@@ -434,10 +391,11 @@ create_pipeline_layout(
 
 VulkanResult<PipelineHandle>
 create_graphics_pipeline(const VkDevice device, const GraphicsPipelineConfig& config) noexcept {
-#ifdef _DEBUG
-    printf("Calling function create_graphics_pipeline(device, config)\n");
-#endif
     assert(device);
+    assert(config.depth_format
+        && config.swapchain_format
+        && config.layout
+        && config.shader_module);
 
     constexpr VkPipelineInputAssemblyStateCreateInfo
     assembly_info{
@@ -559,8 +517,8 @@ create_graphics_pipeline(const VkDevice device, const GraphicsPipelineConfig& co
         },
     };
 
-    const auto binding_description = Vertex::get_binding_description();
-    const auto attribute_descriptions = Vertex::get_attribute_description();
+    const auto binding_description = utils::Vertex::get_binding_description();
+    const auto attribute_descriptions = utils::Vertex::get_attribute_description();
 
     const VkPipelineVertexInputStateCreateInfo
     vertex_input_info{
@@ -588,7 +546,7 @@ create_graphics_pipeline(const VkDevice device, const GraphicsPipelineConfig& co
         .sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO,
         .pNext               = &rendering_info,
         .flags               = 0,
-        .stageCount          = sizeof(stage_info) / sizeof(VkPipelineShaderStageCreateInfo),
+        .stageCount          = std::size(stage_info),
         .pStages             = stage_info,
         .pVertexInputState   = &vertex_input_info,
         .pInputAssemblyState = &assembly_info,
@@ -614,11 +572,120 @@ create_graphics_pipeline(const VkDevice device, const GraphicsPipelineConfig& co
     return utils::Ok(handle);
 }
 
+VulkanResult<VkPipeline>
+create_ray_tracing_pipeline(
+    const VkDevice device,
+    const RayTracingPipelineConfig& config
+) noexcept {
+    assert(device);
+    assert(config.rgen_module
+        && config.rgen_name
+        && config.triangle_rchit_module
+        && config.triangle_rchit_name
+        && config.rmiss_module
+        && config.rmiss_name
+        && config.layout);
+
+    const VkPipelineShaderStageCreateInfo
+    stages[3] = {
+        VkPipelineShaderStageCreateInfo {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .pNext               = nullptr,
+            .flags               = 0,
+            .stage               = VK_SHADER_STAGE_RAYGEN_BIT_KHR,
+            .module              = config.rgen_module,
+            .pName               = config.rgen_name,
+            .pSpecializationInfo = nullptr,
+        },
+        VkPipelineShaderStageCreateInfo {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .pNext               = nullptr,
+            .flags               = 0,
+            .stage               = VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR,
+            .module              = config.triangle_rchit_module,
+            .pName               = config.triangle_rchit_name,
+            .pSpecializationInfo = nullptr,
+        },
+        VkPipelineShaderStageCreateInfo {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .pNext               = nullptr,
+            .flags               = 0,
+            .stage               = VK_SHADER_STAGE_MISS_BIT_KHR,
+            .module              = config.rmiss_module,
+            .pName               = config.rmiss_name,
+            .pSpecializationInfo = nullptr,
+        },
+    };
+
+    constexpr VkRayTracingShaderGroupCreateInfoKHR
+    group_infos[] = {
+        VkRayTracingShaderGroupCreateInfoKHR{
+            .sType = VK_STRUCTURE_TYPE_RAY_TRACING_SHADER_GROUP_CREATE_INFO_KHR,
+            .pNext = nullptr,
+            .type = VK_RAY_TRACING_SHADER_GROUP_TYPE_GENERAL_KHR,
+            .generalShader                   = 0,  // stages[0], rgenMain
+            .closestHitShader                = VK_SHADER_UNUSED_KHR,
+            .anyHitShader                    = VK_SHADER_UNUSED_KHR,
+            .intersectionShader              = VK_SHADER_UNUSED_KHR,
+            .pShaderGroupCaptureReplayHandle = nullptr,
+        },
+        VkRayTracingShaderGroupCreateInfoKHR{
+            .sType = VK_STRUCTURE_TYPE_RAY_TRACING_SHADER_GROUP_CREATE_INFO_KHR,
+            .pNext = nullptr,
+            .type  = VK_RAY_TRACING_SHADER_GROUP_TYPE_GENERAL_KHR,
+            .generalShader                   = 2,  // rmissMain in stages[]
+            .closestHitShader                = VK_SHADER_UNUSED_KHR,
+            .anyHitShader                    = VK_SHADER_UNUSED_KHR,
+            .intersectionShader              = VK_SHADER_UNUSED_KHR,
+            .pShaderGroupCaptureReplayHandle = nullptr,
+        },
+        VkRayTracingShaderGroupCreateInfoKHR{
+            .sType = VK_STRUCTURE_TYPE_RAY_TRACING_SHADER_GROUP_CREATE_INFO_KHR,
+            .pNext = nullptr,
+            .type  = VK_RAY_TRACING_SHADER_GROUP_TYPE_TRIANGLES_HIT_GROUP_KHR,
+            .generalShader                   = VK_SHADER_UNUSED_KHR,
+            .closestHitShader                = 1,
+            .anyHitShader                    = VK_SHADER_UNUSED_KHR,
+            .intersectionShader              = VK_SHADER_UNUSED_KHR,
+            .pShaderGroupCaptureReplayHandle = nullptr,
+        }
+    };
+
+    const VkRayTracingPipelineCreateInfoKHR
+    create_info {
+        .sType = VK_STRUCTURE_TYPE_RAY_TRACING_PIPELINE_CREATE_INFO_KHR,
+        .pNext                        = nullptr,
+        .flags                        = 0,
+        .stageCount                   = std::size(stages),
+        .pStages                      = stages,
+        .groupCount                   = std::size(group_infos),
+        .pGroups                      = group_infos,
+        .maxPipelineRayRecursionDepth = 1,
+        .pLibraryInfo                 = nullptr,
+        .pLibraryInterface            = nullptr,
+        .pDynamicState                = nullptr,
+        .layout                       = config.layout,
+        .basePipelineHandle           = nullptr,
+        .basePipelineIndex            = -1
+    };
+
+    VkPipeline pipeline;
+    VkResult r = vkCreateRayTracingPipelinesKHR(
+        device,
+        nullptr,
+        nullptr,
+        1,
+        &create_info,
+        nullptr,
+        &pipeline
+    );
+    if (r != VK_SUCCESS) return utils::Err(r);
+
+    return utils::Ok(pipeline);
+}
+
 VulkanResult<VkSemaphore>
 create_semaphore(const VkDevice device) noexcept {
-#ifdef _DEBUG
-    printf("Calling function create_semaphore(device)\n");
-#endif
     assert(device != nullptr);
 
     constexpr VkSemaphoreCreateInfo sem_info{
@@ -639,16 +706,15 @@ create_shader_module(
     const VkDevice device,
     const std::vector<_Int>& code
 ) noexcept requires(std::is_integral_v<_Int>) {
-#ifdef _DEBUG
-    printf("Calling function createShaderModule(device, code)\n");
-#endif
+    assert(device != nullptr);
+    assert(code.size() > 0);
     VkShaderModule mod;
 
     const VkShaderModuleCreateInfo module_info{
         .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
         .pNext    = nullptr,
         .flags    = 0,
-        .codeSize = code.size() * sizeof(char),
+        .codeSize = code.size() * sizeof(_Int),
         .pCode    = reinterpret_cast<const uint32_t*>(code.data()),
     };
 
@@ -665,11 +731,13 @@ create_buffer(
     const VkMemoryPropertyFlags props,
     const VkBufferUsageFlags usage
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling function createBuffer(physical_device, device, size, props, usage)\n");
-#endif
-    BufferHandle buf;
+    assert(physical_device && device);
+    assert(size > 0);
+
     VkResult r;
+    BufferHandle buf;
+    VkMemoryRequirements mem_req;
+    VkPhysicalDeviceMemoryProperties pd_mem_props;
 
     const VkBufferCreateInfo info{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
@@ -684,10 +752,8 @@ create_buffer(
 
     r = vkCreateBuffer(device, &info, nullptr, &buf.buffer);
     if (r != VK_SUCCESS) return utils::Err(r);
-    VkMemoryRequirements mem_req;
-    vkGetBufferMemoryRequirements(device, buf.buffer, &mem_req);
 
-    VkPhysicalDeviceMemoryProperties pd_mem_props;
+    vkGetBufferMemoryRequirements(device, buf.buffer, &mem_req);
     vkGetPhysicalDeviceMemoryProperties(physical_device, &pd_mem_props);
 
     uint32_t memory_type_idx = UINT32_MAX;
@@ -708,6 +774,9 @@ create_buffer(
     };
     r = vkAllocateMemory(device, &alloc_info, nullptr, &buf.memory);
     if (r != VK_SUCCESS) return utils::Err(r);
+
+    buf.offset = 0;
+
     r = vkBindBufferMemory(device, buf.buffer, buf.memory, buf.offset);
     if (r != VK_SUCCESS) return utils::Err(r);
 
@@ -721,9 +790,6 @@ create_image(
     const VkFormat format,
     const VkExtent2D extent
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling function create_image(device, queue_family_index, format, extent)\n");
-#endif
     VkImage img;
 
     const VkImageCreateInfo img_info{
@@ -755,6 +821,10 @@ create_command_buffers(
     const VkCommandBufferLevel level,
     const uint32_t n_buffers
 ) noexcept {
+    assert(device && command_pool);
+    assert(n_buffers > 0);
+
+    VkResult r;
     std::vector<VkCommandBuffer> buffers(n_buffers);
     const VkCommandBufferAllocateInfo alloc_info{
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
@@ -764,9 +834,9 @@ create_command_buffers(
         .commandBufferCount = static_cast<uint32_t>(buffers.size()),
     };
 
-    VkResult r = vkAllocateCommandBuffers(device, &alloc_info, buffers.data());
+    r = vkAllocateCommandBuffers(device, &alloc_info, buffers.data());
     if (r != VK_SUCCESS) return utils::Err(r);
-    else return utils::Ok(buffers);
+    else return utils::Ok(std::move(buffers));
 }
 
 VulkanResult<VkFence>

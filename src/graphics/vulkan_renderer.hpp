@@ -15,17 +15,19 @@
 #include <cstdint>
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
-#include <glm/trigonometric.hpp>
-#include <vector>
-
 #include <glm/ext/vector_float3.hpp>
+#include <glm/trigonometric.hpp>
 #include <glm/glm.hpp>
+#include <unordered_map>
+#include <vector>
 
 #include "../../src/graphics/vk_context.hpp"
 #include "../../src/app.hpp"
-#include "common.hpp"
-#include "vk_fn.hpp"
-#include "vk_swapchain.hpp"
+#include "../../src/graphics/common.hpp"
+#include "../../src/graphics/vk_fn.hpp"
+#include "../../src/graphics/vk_swapchain.hpp"
+#include "../../src/utils/mesh_types.hpp"
+#include "../../src/utils/dsa/static_queue.hpp"
 
 namespace graphics {
 struct ShaderData {
@@ -40,14 +42,85 @@ struct Camera {
     glm::vec3 up = glm::vec3(0.0f);
 };
 
+enum class RenderingError {
+    AlreadyExists,
+};
+
+union XYZ {
+    float float3[3];
+    struct {float x; float y; float z;};
+};
+
+struct Transform {
+    XYZ pos = {{.0f, .0f, .0f}};
+    XYZ scale = {{1.0f, 1.0f, 1.0f}};
+    XYZ rotation = {{.0f, .0f, .0f}};
+};
+
 class VulkanRenderer {
  public:
+    using MeshHandle = uint8_t;
+    using InstanceHandle = uint16_t;
+
+    static constexpr uint16_t MAX_UNIQUE_MESHES = 256;
+
     VulkanRenderer() = delete;
 
     explicit
-    VulkanRenderer(app::App& platform) noexcept;
+    VulkanRenderer(app::App& platform, utils::Logger&) noexcept;
 
     ~VulkanRenderer() noexcept;
+
+    /**
+     * @brief Register a mesh to the GPU.
+     * 
+     * @param mesh 
+     * @return utils::Result<MeshHandle, RenderingError> 
+     */
+    utils::Result<MeshHandle, RenderingError>
+    register_mesh(utils::SharedVertex mesh) noexcept;
+
+    /**
+     * @brief Unregister a mesh from the GPU.
+     * 
+     */
+    void
+    unregister_mesh(const MeshHandle) noexcept;
+
+    /**
+     * @brief Create an instance of the specified mesh.
+     *
+     * The mesh handle must be valid.
+     *
+     * @return utils::Result<InstanceHandle, RenderingError> 
+     */
+    utils::Result<InstanceHandle, RenderingError>
+    create_instance(MeshHandle, Transform) noexcept;
+
+    /**
+     * @brief Destroy an instance.
+     * 
+     */
+    void
+    destroy_instance(InstanceHandle) noexcept;
+
+    /**
+     * @brief Update an instance's transform data.
+     *
+     * The instance handle must be a valid instance.
+     * 
+     */
+    void
+    update_instance_transform(InstanceHandle, Transform) noexcept;
+
+    /**
+     * @brief Render the specified instances.
+     * 
+     * @param instances 
+     * @param count 
+     */
+    void
+    render_instances(const InstanceHandle* instances, const uint16_t count) noexcept;
 
     /**
      * @brief Draw the current frame.
@@ -56,11 +129,9 @@ class VulkanRenderer {
      * @return false if unsuccessful
      */
     bool
-    draw_frame(float dt);
+    draw_frame(float dt) noexcept;
 
  private:
-    static constexpr uint8_t kMaxFramesInFlight = 2;
-
     void
     create_image_views() noexcept;
 
@@ -93,19 +164,31 @@ class VulkanRenderer {
         const float dt
     ) noexcept;
 
+    utils::Logger& logger_;
+
     GraphicsContext context_;
     SwapchainManager swapchain_;
+
+    std::vector<VkFence> draw_fences_;
 
     // Command stuff
     std::vector<VkCommandBuffer> command_buffers_;
 
-    VkDescriptorPool descriptor_pool_ = nullptr;
-    VkDescriptorSetLayout descriptor_set_layout_ = nullptr;
+    VkDescriptorPool             descriptor_pool_          = nullptr;
+    VkDescriptorSetLayout        descriptor_set_layout_    = nullptr;
+    VkDescriptorSetLayout        rt_descriptor_set_layout_ = nullptr;
     std::vector<VkDescriptorSet> descriptor_sets_;
 
     PipelineHandle graphics_pipeline_{};
 
-    Camera cam_{};
+    VkShaderModule   rt_module_;
+    VkPipeline       rt_pipeline_;
+    VkPipelineLayout rt_pipeline_layout_;
+
+    // Mesh registry
+    // utils::dsa::StaticQueue<uint16_t, MAX_UNIQUE_MESHES> valid_ids_; 
+    // std::unordered_map<MeshHandle, BufferHandle> mesh_buffers_;
+    // std::unordered_map<InstanceHandle, MeshHandle> instances_;
 
     // Memory management
     BufferHandle vertex_buffer_{};
@@ -113,6 +196,7 @@ class VulkanRenderer {
     std::vector<BufferHandle> uniform_buffers_;
     std::vector<void*> uniform_buffer_maps_;
 
+    Camera cam_{};
     float time = 0.0f;
 };
 }  // namespace graphics::vk_renderer

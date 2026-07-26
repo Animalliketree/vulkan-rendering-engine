@@ -8,7 +8,6 @@
 
 #include "exit_codes.hpp"
 
-
 namespace utils {
 struct None{};
 
@@ -48,13 +47,14 @@ class Result {
     Result(Ok<T>&&  t) : is_ok_(true)  { ::new (&data_) T(std::move(t.value)); }
     Result(Err<E>&& e) : is_ok_(false) { ::new (&data_) E(std::move(e.error)); }
 
-    ~Result() noexcept { is_ok_ ? data_.t.~T() : data_.e.~E(); }
+    ~Result() noexcept {}
 
     /**
      * @brief Returns the contained success value.
      * 
      * @return value_type& 
      */
+    [[nodiscard]]
     T
     unwrap() noexcept {
         if (is_ok_) return data_.t;
@@ -67,6 +67,7 @@ class Result {
      * @param alt 
      * @return value_type& 
      */
+    [[nodiscard]]
     T
     unwrap_or(T alt) noexcept { return is_ok_ ? data_.t : alt; }
 
@@ -79,10 +80,17 @@ class Result {
      * @return value_type& 
      */
     T
-    expect(const char* msg) noexcept {
-        if (is_ok_) return data_.t;
+    expect(const char* msg) && noexcept {
+        if (is_ok_) return std::move(data_.t);
 
-        printf(msg);
+        printf("%s\n", msg);
+        exit(-1);
+    }
+
+    const T& expect(const char* msg) const & noexcept {
+        if(is_ok_) return data_.t;
+
+        printf("%s\n", msg);
         exit(-1);
     }
 
@@ -99,8 +107,5 @@ class Result {
     union Data {T t; E e; Data() {} ~Data() {}} data_;
     bool is_ok_ = false;
 };
-
-template<class T>
-using Optional = Result<T, None>;
 }  // namespace utils
 #endif  // SRC_UTILS_RESULT_HPP_

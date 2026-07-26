@@ -3,21 +3,27 @@
 #ifndef SRC_APP_HPP_
 #define SRC_APP_HPP_
 
+#include "../src/utils/log.hpp"
 #include <SDL3/SDL.h>
 #include <volk.h>
 
 namespace app {
 class App {
  public:
-    App() noexcept;
+    static constexpr char TITLE[] = "Vulkan Engine";
+
+    App(utils::Logger&) noexcept;
     App(const App&) = delete;
     ~App() noexcept;
-    App& operator=(const App&) = delete;
 
-    VkSurfaceKHR create_vulkan_surface(const VkInstance) const noexcept;
-    bool poll_event(SDL_Event& event) const noexcept;
+    VkSurfaceKHR
+    create_vulkan_surface(const VkInstance) const noexcept;
+
+    bool
+    poll_event(SDL_Event&) const noexcept;
 
  private:
+    utils::Logger& logger_;
     SDL_Window* window_;
 };
 }  // namespace app

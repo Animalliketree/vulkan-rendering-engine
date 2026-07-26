@@ -20,10 +20,10 @@ target_sources(Graphics
 
 target_link_libraries(Graphics
     PUBLIC
+        Utils
         DSA
         Utils
         SDL3
-        quill::quill
         volk
 )
 
@@ -33,7 +33,7 @@ target_compile_options(Graphics
         -Wshadow -Wpointer-arith -Wcast-align
         -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default
         -Wconversion -Wunreachable-code
-        -g -D_DEBUG
+        -D_DEBUG
 
     PUBLIC
         -std=c++20

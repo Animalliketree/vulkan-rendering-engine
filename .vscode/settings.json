@@ -60,5 +60,6 @@
   "C_Cpp_Runner.useLinkTimeOptimization": false,
 "C_Cpp_Runner.msvcSecureNoWarnings": false,
 "idf.currentSetup": "/home/arboivin/.espressif/v6.0.1/esp-idf",
-"python.languageServer": "None"
+"python.languageServer": "None",
+"cmake.sourceDirectory": "/home/arboivin/alix-baque/maison/projets/voxel-engine/src"
 }

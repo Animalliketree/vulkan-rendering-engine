@@ -8,15 +8,18 @@
  */
 
 #include "../../src/graphics/vulkan_renderer.hpp"
+#include "../../src/utils/mesh_types.hpp"
+#include "../../src/utils/log.hpp"
 #include "vk_fn.hpp"
+#include "vk_swapchain.hpp"
 
 #include <SDL3/SDL_vulkan.h>
 
 #include <cassert>
 #include <cstdint>
 
-#include <array>
 #include <vector>
+#include <volk.h>
 #include <vulkan/vulkan_core.h>
 
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -31,48 +34,60 @@
 #include "../../src/utils/string.hpp"
 
 namespace {
-using Vertex = graphics::Vertex;
-
 const utils::string::IStringPool::SID sid_kShaderFile = utils::string::IStringPool::get()
     .intern("/home/arboivin/alix-baque/maison/projets/voxel-engine/appdata/graphics.spv");
 
-std::array<Vertex, 8> kVertices = {Vertex
-    {glm::vec3(-0.5f, -0.5f, -0.25f), glm::vec3(1.0f, 0.0f, 0.0f), {.0f, .0f}},
-    {glm::vec3(-0.5f, 0.5f, -0.25f), glm::vec3(0.0f, 1.0f, 0.0f), {.0f, .0f}},
-    {glm::vec3(0.5f, -0.5f, -0.25f), glm::vec3(0.0f, 0.0f, 1.0f), {.0f, .0f}},
-    {glm::vec3(0.5f, 0.5f, -0.25f), glm::vec3(1.0f, 1.0f, 1.0f), {.0f, .0f}},
+const utils::SharedVertex MODEL {
+    {utils::Vertex
+        {glm::vec3(-0.5f, -0.5f, -0.25f), glm::vec3(1.0f, 0.0f, 0.0f), {.0f, .0f}},
+        {glm::vec3(-0.5f, 0.5f, -0.25f), glm::vec3(0.0f, 1.0f, 0.0f), {.0f, .0f}},
+        {glm::vec3(0.5f, -0.5f, -0.25f), glm::vec3(0.0f, 0.0f, 1.0f), {.0f, .0f}},
+        {glm::vec3(0.5f, 0.5f, -0.25f), glm::vec3(1.0f, 1.0f, 1.0f), {.0f, .0f}},
 
-    {glm::vec3{-0.5f, -0.5f, 0.25f}, glm::vec3{1.0f, 0.0f, 0.0f}, {.0f, .0f}},
-    {glm::vec3{-0.5f, 0.5f, 0.25f}, glm::vec3{0.0f, 1.0f, 0.0f}, {.0f, .0f}},
-    {glm::vec3{0.5f, -0.5f, 0.25f}, glm::vec3{0.0f, 0.0f, 1.0f}, {.0f, .0f}},
-    {glm::vec3{0.5f, 0.5f, 0.25f}, glm::vec3{1.0f, 1.0f, 1.0f}, {.0f, .0f}},
-};
-
-std::array<uint16_t, 12> kIndices = {
-    0, 2, 3, 3, 1, 0,
-    4, 6, 7, 7, 5, 4,
+        {glm::vec3{-0.5f, -0.5f, 0.25f}, glm::vec3{1.0f, 0.0f, 0.0f}, {.0f, .0f}},
+        {glm::vec3{-0.5f, 0.5f, 0.25f}, glm::vec3{0.0f, 1.0f, 0.0f}, {.0f, .0f}},
+        {glm::vec3{0.5f, -0.5f, 0.25f}, glm::vec3{0.0f, 0.0f, 1.0f}, {.0f, .0f}},
+        {glm::vec3{0.5f, 0.5f, 0.25f}, glm::vec3{1.0f, 1.0f, 1.0f}, {.0f, .0f}},
+    },
+    {
+        0, 2, 3, 3, 1, 0,
+        4, 6, 7, 7, 5, 4,
+    },
 };
 }  // namespace
 
 namespace graphics {
-VulkanRenderer::VulkanRenderer(app::App& platform) noexcept :
-    context_(platform),
-    swapchain_(context_),
+VulkanRenderer::VulkanRenderer(app::App& platform, utils::Logger& logger) noexcept :
+    logger_(logger),
+    context_(platform, logger_),
+    swapchain_(context_, logger_),
     cam_(glm::vec3{2.0f}, glm::vec3{0.0f}, {0.0f, 0.0f, 1.0f})
 {
 #ifdef _DEBUG
-    printf("Calling VulkanRenderer constructor\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called VulkanRenderer::VulkanRenderer()");
 #endif
-    vertex_buffer_ = context_.load_data_onto_device(kVertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT)
-        .expect("Should have loaded vertex data onto device");
-    index_buffer_ = context_.load_data_onto_device(kIndices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT)
-        .expect("Should have loaded index data onto device");
+    //for (uint16_t i = 0; i < MAX_UNIQUE_MESHES; ++i) valid_ids_.enqueue(i);
+
+    draw_fences_.resize(swapchain_.kMaxFramesInFlight);
+    for (size_t i = 0; i < draw_fences_.size(); ++i)
+        draw_fences_[i] = create_fence(context_.device()).expect("Should have created a fence");
+
+    vertex_buffer_ = context_.load_data_onto_device(
+        MODEL.vertices.data(),
+        MODEL.vertices.size(),
+        VK_BUFFER_USAGE_VERTEX_BUFFER_BIT
+    ).expect("Should have loaded vertex data onto device");
+    index_buffer_ = context_.load_data_onto_device(
+        MODEL.indices.data(),
+        MODEL.indices.size(),
+        VK_BUFFER_USAGE_INDEX_BUFFER_BIT
+    ).expect("Should have loaded index data onto device");
 
     create_uniform_buffers();
     descriptor_pool_ = create_descriptor_pool(
         context_.device(),
         VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-        kMaxFramesInFlight
+        SwapchainManager::kMaxFramesInFlight
     ).expect("Should have created the descriptor pool");
 
     constexpr VkDescriptorSetLayoutBinding ubo_binding{
@@ -122,33 +137,92 @@ VulkanRenderer::VulkanRenderer(app::App& platform) noexcept :
         context_.device(),
         context_.command_pool(),
         VK_COMMAND_BUFFER_LEVEL_PRIMARY,
-        kMaxFramesInFlight
+        SwapchainManager::kMaxFramesInFlight
     ).expect("Should have created command buffers");
+
+/*
+    utils::fs::FileStream rt_file;
+    rt_file.open_binary(
+        "/home/arboivin/alix-baque/maison/projets/voxel-engine/appdata/rt.spv"
+    ).expect("Should have opened rt.spv");
+    std::vector<uint8_t> rt_code;
+    rt_file.read_to_end(rt_code).expect("Should have read ray tracing shader file to end");
+
+    rt_module_ = create_shader_module(context_.device(), rt_code)
+        .expect("Should have created ray tracing shader module");
+
+    VkDescriptorSetLayoutBinding rt_bindings[] = {
+        VkDescriptorSetLayoutBinding{
+            .binding = 0,
+            .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_RAYGEN_BIT_KHR,
+            .pImmutableSamplers = nullptr,
+        },
+        VkDescriptorSetLayoutBinding{
+            .binding = 1,
+            .descriptorType = VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR,
+            .descriptorCount = 1,
+            .stageFlags = VK_SHADER_STAGE_ALL,
+            .pImmutableSamplers = nullptr,
+        },
+    };
+
+    rt_descriptor_set_layout_ = create_descriptor_set_layout(
+        context_.device(),
+        std::size(rt_bindings),
+        rt_bindings
+    ).expect("Should have created ray tracing descriptor set layout");
+
+    rt_pipeline_layout_ = create_pipeline_layout(
+        context_.device(),
+        1,
+        &rt_descriptor_set_layout_,
+        0,
+        nullptr
+    ).expect("Should have created the ray tracing pipeline layout");
+
+    RayTracingPipelineConfig rt_config{
+        .rgen_module = rt_module_,
+        .rgen_name = "rgenMain",
+        .triangle_rchit_module = rt_module_,
+        .triangle_rchit_name = "rchitMain",
+        .aabb_rchit_module = nullptr,
+        .aabb_rchit_name = "",
+        .rmiss_module = rt_module_,
+        .rmiss_name = "rmissMain",
+        .layout = rt_pipeline_layout_,
+    };
+
+    rt_pipeline_ = create_ray_tracing_pipeline(context_.device(), rt_config)
+        .expect("Should have created the ray tracing pipeline");*/
 }
 
 VulkanRenderer::~VulkanRenderer() noexcept {
 #ifdef _DEBUG
-    printf("Calling VulkanRenderer destructor\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called VulkanRenderer::~VulkanRenderer()");
 #endif
     context_.wait_idle();
 
-    vkDestroyPipeline(context_.device(), graphics_pipeline_.pipeline, nullptr);
-    vkDestroyPipelineLayout(context_.device(), graphics_pipeline_.layout, nullptr);
-    vkDestroyShaderModule(context_.device(), graphics_pipeline_.shader_module, nullptr);
+    vkDestroyPipeline(      context_.device(), graphics_pipeline_.pipeline,      nullptr);
+    vkDestroyPipelineLayout(context_.device(), graphics_pipeline_.layout,        nullptr);
+    vkDestroyShaderModule(  context_.device(), graphics_pipeline_.shader_module, nullptr);
 
     vkDestroyDescriptorSetLayout(context_.device(), descriptor_set_layout_, nullptr);
-    vkDestroyDescriptorPool(context_.device(), descriptor_pool_, nullptr);
+    vkDestroyDescriptorPool(     context_.device(), descriptor_pool_,       nullptr);
 
     for (BufferHandle buf : uniform_buffers_) {
-        vkUnmapMemory(context_.device(), buf.memory);
+        vkUnmapMemory(  context_.device(), buf.memory);
         vkDestroyBuffer(context_.device(), buf.buffer, nullptr);
-        vkFreeMemory(context_.device(), buf.memory, nullptr);
+        vkFreeMemory(   context_.device(), buf.memory, nullptr);
     }
 
-    vkDestroyBuffer(context_.device(), index_buffer_.buffer, nullptr);
-    vkFreeMemory(context_.device(), index_buffer_.memory, nullptr);
+    vkDestroyBuffer(context_.device(), index_buffer_.buffer,  nullptr);
     vkDestroyBuffer(context_.device(), vertex_buffer_.buffer, nullptr);
+    vkFreeMemory(context_.device(), index_buffer_.memory,  nullptr);
     vkFreeMemory(context_.device(), vertex_buffer_.memory, nullptr);
+
+    for (VkFence fence : draw_fences_) vkDestroyFence(context_.device(), fence, nullptr);
 }
 
 void
@@ -199,9 +273,6 @@ VulkanRenderer::record_command_buffer(
     const FrameRenderTarget target,
     const uint32_t frame_i
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling method VulkanRenderer::recordCommandBuffer(img_i)\n");
-#endif
     constexpr VkClearValue col_value{ .color = {{0.0f, 0.0f, 0.0f, 1.0f}} };
     constexpr VkClearValue depth_value{ .depthStencil = {1.0f, 0} };
 
@@ -255,8 +326,13 @@ VulkanRenderer::record_command_buffer(
     };
     const VkRect2D scissor = {VkOffset2D{0, 0}, target.extent};
 
+#ifndef NDEBUG
+    assert(vkResetCommandBuffer(target.cmd_buf, 0) == VK_SUCCESS);
+    assert(vkBeginCommandBuffer(target.cmd_buf, &begin_info) == VK_SUCCESS);
+#else
+    vkResetCommandBuffer(target.cmd_buf, 0);
     vkBeginCommandBuffer(target.cmd_buf, &begin_info);
-
+#endif
     transition_image_layout(
         frame_i,
         target.colour_image,
@@ -293,7 +369,7 @@ VulkanRenderer::record_command_buffer(
         target.cmd_buf,
         index_buffer_.buffer,
         index_buffer_.offset,
-        VK_INDEX_TYPE_UINT16
+        VK_INDEX_TYPE_UINT32
     );
 
     vkCmdSetViewport(target.cmd_buf, 0, 1, &viewport);
@@ -308,7 +384,7 @@ VulkanRenderer::record_command_buffer(
         0,
         nullptr
     );
-    vkCmdDrawIndexed(target.cmd_buf, static_cast<uint32_t>(kIndices.size()), 1, 0, 0, 0);
+    vkCmdDrawIndexed(target.cmd_buf, static_cast<uint32_t>(MODEL.indices.size()), 1, 0, 0, 0);
     vkCmdEndRendering(target.cmd_buf);
 
     transition_image_layout(
@@ -332,9 +408,6 @@ VulkanRenderer::update_uniform_buffer(
     const uint32_t img_idx,
     const float dt
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling method VulkanRenderer::update_uniform_buffer(extent, img_idx, dt)\n");
-#endif
     assert(img_idx != UINT32_MAX && dt >= 0);
     time += dt;
 
@@ -354,16 +427,21 @@ VulkanRenderer::update_uniform_buffer(
 
     data.proj[1][1] *= -1;
 
-    SDL_memcpy(uniform_buffer_maps_[img_idx % kMaxFramesInFlight], &data, sizeof(data));
+    SDL_memcpy(
+        uniform_buffer_maps_[img_idx % SwapchainManager::kMaxFramesInFlight],
+        &data,
+        sizeof(data)
+    );
 }
 
 bool
-VulkanRenderer::draw_frame(float dt) {
-#ifdef _DEBUG
-    printf("Calling method VulkanRenderer::draw_frame(dt)\n");
-#endif
-    uint32_t img_i = swapchain_.next_image();
+VulkanRenderer::draw_frame(float dt) noexcept {
     uint32_t frame_i = swapchain_.current_frame();
+
+    vkWaitForFences(context_.device(), 1, &draw_fences_[frame_i], VK_TRUE, UINT64_MAX);
+    vkResetFences(context_.device(), 1, &draw_fences_[frame_i]);
+
+    uint32_t img_i = swapchain_.next_image();
 
     update_uniform_buffer(swapchain_.extent(), img_i, dt);
     record_command_buffer({
@@ -374,7 +452,7 @@ VulkanRenderer::draw_frame(float dt) {
         swapchain_.depth_image_view(),
         swapchain_.extent()
     }, frame_i);
-    swapchain_.present_frame(command_buffers_[frame_i], img_i);
+    swapchain_.present_frame(command_buffers_[frame_i], img_i, draw_fences_[frame_i]);
     return true;
 }
 }  // namespace graphics::vk_renderer

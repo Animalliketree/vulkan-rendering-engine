@@ -39,7 +39,8 @@ enum FileMode {
     ReadWriteBinary = Read | Write | Binary,
 };
 
-constexpr FileMode operator|(FileMode a, FileMode b) noexcept {
+constexpr FileMode
+operator|(FileMode a, FileMode b) noexcept {
     return static_cast<FileMode>(static_cast<uint8_t>(a) | static_cast<uint8_t>(b));
 }
 
@@ -50,13 +51,14 @@ constexpr FileMode operator|(FileMode a, FileMode b) noexcept {
 class FileStream {
  public:
     FileStream() noexcept = default;
-    FileStream(FileStream&) noexcept = default;
+    FileStream(FileStream&) noexcept = delete;
     FileStream(FileStream&& o) : file(std::move(o.file)) { mode = std::move(o.mode); }
     ~FileStream() noexcept {
 #ifdef _DEBUG
-        printf("Running FileStream Destructor\n");
+        printf("Running FileStream destructor\n");
 #endif
         if (file != nullptr) fclose(file);
+        file = nullptr;
     }
 
     /**
@@ -74,7 +76,7 @@ class FileStream {
         f.file = fopen(file_path, "r");
 
         if (f.file == nullptr) return Err(FileError::Unknown);
-        else return Ok(f);
+        else return Ok(std::move(f));
     }
 
     /**

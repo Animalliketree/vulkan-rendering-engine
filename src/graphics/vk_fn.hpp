@@ -30,6 +30,18 @@ struct GraphicsPipelineConfig {
     VkPipelineLayout layout;
 };
 
+struct RayTracingPipelineConfig {
+    VkShaderModule   rgen_module;
+    char const*      rgen_name;
+    VkShaderModule   triangle_rchit_module;
+    char const*      triangle_rchit_name;
+    VkShaderModule   aabb_rchit_module;
+    char const*      aabb_rchit_name;
+    VkShaderModule   rmiss_module;
+    char const*      rmiss_name;
+    VkPipelineLayout layout;
+};
+
 [[nodiscard("Descriptor set layout must be manually destroyed")]]
 VulkanResult<VkDescriptorSetLayout>
 create_descriptor_set_layout(
@@ -95,6 +107,13 @@ create_pipeline_layout(
 [[nodiscard("Pipeline must be manually destroyed")]]
 VulkanResult<PipelineHandle>
 create_graphics_pipeline(const VkDevice device, const GraphicsPipelineConfig& config) noexcept;
+
+[[nodiscard("Pipeline must be manually destroyed")]]
+VulkanResult<VkPipeline>
+create_ray_tracing_pipeline(
+    const VkDevice device,
+    const RayTracingPipelineConfig& config
+) noexcept;
 
 [[nodiscard("Semaphore must be manually destroyed")]]
 VulkanResult<VkSemaphore>

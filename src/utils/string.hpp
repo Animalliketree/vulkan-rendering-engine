@@ -27,7 +27,7 @@ class IStringPool {
     find(const SID id) const noexcept { return table_[id % size_]; }
 
  private:
-    const uint32_t size_ = 256;
+    static constexpr uint32_t size_ = 256;
 
     IStringPool() noexcept : table_(size_) {}
 

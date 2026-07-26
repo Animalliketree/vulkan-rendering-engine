@@ -8,23 +8,23 @@
  */
 
 #include "../../src/graphics/vk_context.hpp"
+#include "../../src/utils/log.hpp"
 #include "vk_fn.hpp"
 
 #include <SDL3/SDL_vulkan.h>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
-#include <vulkan/vulkan_core.h>
+#include <volk.h>
 
 #ifdef _DEBUG
 #include <cstdio>
 #endif
 
 namespace {
-
-constexpr char kAppTitle[] = "Game";
 constexpr char kEngineTitle[] = "Hephaestus";
 
 const std::vector<const char*> kRequiredDeviceExtensions = {
@@ -39,9 +39,6 @@ const std::vector<const char*> kRequiredDeviceExtensions = {
 
 bool
 evaluate_physical_device_properties(VkPhysicalDevice device) noexcept {
-#ifdef _DEBUG
-    printf("Calling function evaluatePhysicalDeviceProperties(device)\n");
-#endif
     assert(device != nullptr);
 
     VkPhysicalDeviceProperties props;
@@ -53,7 +50,6 @@ evaluate_physical_device_properties(VkPhysicalDevice device) noexcept {
 bool
 evaluate_device_extensions(VkPhysicalDevice device) noexcept {
 #ifdef _DEBUG
-    printf("Calling function evaluateDeviceExtensions(device)\n");
     assert(device != nullptr);
 
     uint32_t num_ext = 0;
@@ -91,10 +87,7 @@ evaluate_device_extensions(VkPhysicalDevice device) noexcept {
 
 bool
 evaluate_physical_device_features(VkPhysicalDevice device) noexcept {
-#ifdef _DEBUG
-    printf("Calling function evaluatePhysicalDeviceFeatures(device)\n");
     assert(device != nullptr);
-#endif
 
     VkPhysicalDeviceRayTracingPipelineFeaturesKHR rt_feats{
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR,
@@ -146,9 +139,6 @@ evaluate_physical_device_features(VkPhysicalDevice device) noexcept {
 
 uint32_t
 get_queue_family_index(const VkInstance instance, const VkPhysicalDevice device) noexcept {
-#ifdef _DEBUG
-    printf("Calling method VulkanContext.getQueueFamilyIndex(VkPhysicalDevice device)\n");
-#endif
     assert(device != nullptr && instance != nullptr);
 
     uint32_t num_props = 0;
@@ -204,9 +194,6 @@ create_device(
     const VkPhysicalDeviceFeatures2& features_2,
     const VkDeviceQueueCreateInfo& queue_info
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling function create_device(physical_device, features_2, queue_info)\n");
-#endif
     assert(physical_device != nullptr);
 
     VkDevice device;
@@ -231,9 +218,9 @@ create_device(
 }  // namespace
 
 namespace graphics {
-GraphicsContext::GraphicsContext(app::App& a) {
+GraphicsContext::GraphicsContext(app::App& a, utils::Logger& logger) noexcept : logger_(logger) {
 #ifdef _DEBUG
-    printf("Calling GraphicsContext constructor\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called GraphicsContext::GraphicsContext()");
 #endif
     VkResult r = volkInitialize();
     if (r != VK_SUCCESS) abort();
@@ -241,7 +228,7 @@ GraphicsContext::GraphicsContext(app::App& a) {
     constexpr VkApplicationInfo kAppInfo{
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pNext = nullptr,
-        .pApplicationName = kAppTitle,
+        .pApplicationName = app::App::TITLE,
         .applicationVersion = VK_MAKE_VERSION(1, 0, 0),
         .pEngineName = kEngineTitle,
         .engineVersion = VK_MAKE_VERSION(1, 0, 0),
@@ -316,7 +303,7 @@ GraphicsContext::GraphicsContext(app::App& a) {
 
 GraphicsContext::~GraphicsContext() {
 #ifdef _DEBUG
-    printf("Calling GraphicsContext destructor\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called GraphicsContext::~GraphicsContext()");
 #endif
     vkDeviceWaitIdle(device_);
     SDL_Vulkan_DestroySurface(instance_, surface_, nullptr);
@@ -332,9 +319,6 @@ GraphicsContext::find_desired_format(
     const VkImageTiling tiling,
     const VkFormatFeatureFlags features
 ) const noexcept {
-#ifdef _DEBUG
-    printf("Calling method VulkanContext::findDesiredFormat(candidates, tiling, features)\n");
-#endif
     for (int i = 0; i < N; ++i) {
         VkFormatProperties props;
         vkGetPhysicalDeviceFormatProperties(physical_device_.device, candidates[i], &props);
@@ -360,9 +344,6 @@ GraphicsContext::find_memory_type(
     const uint32_t type_filter,
     const VkMemoryPropertyFlags prop_flags
 ) const noexcept {
-#ifdef _DEBUG
-    printf("Calling method VulkanContext::findMemoryType(type_filter, prop_flags)\n");
-#endif
     VkPhysicalDeviceMemoryProperties props;
     vkGetPhysicalDeviceMemoryProperties(physical_device_.device, &props);
 
@@ -382,9 +363,6 @@ GraphicsContext::copy_buffer(
     const VkBuffer& dst,
     const VkDeviceSize buffer_size
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling method GraphicsContext::copy_buffer(src, dst, buffer_size)\n");
-#endif
     assert(buffer_size > 0 && src && dst);
 
     const VkBufferCopy copy_info{0, 0, buffer_size};
@@ -434,21 +412,19 @@ GraphicsContext::copy_buffer(
     return utils::Ok<utils::None>{};
 }
 
-template<typename T, size_t N>
+template<class T>
 VulkanResult<BufferHandle>
 GraphicsContext::load_data_onto_device(
-    const std::array<T, N> data,
+    const T* data,
+    const size_t count,
     const VkBufferUsageFlags usage
 ) noexcept {
-#ifdef _DEBUG
-    printf("Calling method GraphicsContext::load_data_onto_device(data, usage, buf)\n");
-#endif
-    constexpr VkDeviceSize buffer_size = sizeof(data[0]) * data.size();
+    const VkDeviceSize BUFFER_SIZE = sizeof(T) * count;
 
     BufferHandle staging_buf = create_buffer(
         physical_device_.device,
         device_,
-        buffer_size,
+        BUFFER_SIZE,
         VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
         VK_BUFFER_USAGE_TRANSFER_SRC_BIT
     ).expect("Should have created staging buffer");
@@ -456,27 +432,26 @@ GraphicsContext::load_data_onto_device(
     BufferHandle buf = create_buffer(
         physical_device_.device,
         device_,
-        buffer_size,
+        BUFFER_SIZE,
         VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
         usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT
     ).expect("Should have created a buffer");
 
     void* mem;
 
-    VkResult r = vkMapMemory(
+    vkMapMemory(
         device_,
         staging_buf.memory,
         staging_buf.offset,
-        buffer_size,
+        BUFFER_SIZE,
         0,
         &mem
     );
-    if (r != VK_SUCCESS) return utils::Err(r);
 
-    SDL_memcpy(mem, data.data(), buffer_size);
+    SDL_memcpy(mem, data, BUFFER_SIZE);
     vkUnmapMemory(device_, staging_buf.memory);
 
-    copy_buffer(staging_buf.buffer, buf.buffer, buffer_size)
+    copy_buffer(staging_buf.buffer, buf.buffer, BUFFER_SIZE)
         .expect("Should have copied staging buffer to device");
     vkDestroyBuffer(device_, staging_buf.buffer, nullptr);
     vkFreeMemory(device_, staging_buf.memory, nullptr);

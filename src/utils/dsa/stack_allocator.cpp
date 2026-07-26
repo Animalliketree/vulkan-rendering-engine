@@ -18,14 +18,18 @@
 #endif
 
 namespace utils::dsa {
-StackAllocator::StackAllocator(const size_type n_bytes) noexcept :
-    n_(n_bytes)
-{
+StackAllocator::StackAllocator(const size_type n_bytes) noexcept : n_(n_bytes) {
+#ifdef _DEBUG
+    printf("Calling StackAllocator constructor\n");
+#endif
     base_marker_ = new uint8_t[n_];
 }
 
 StackAllocator::~StackAllocator() noexcept {
-    delete base_marker_;
+#ifdef _DEBUG
+    printf("Calling StackAllocator destructor\n");
+#endif
+    delete[] base_marker_;
     base_marker_ = nullptr;
     top_marker_ = nullptr;
 }
@@ -72,7 +76,7 @@ StackAllocator::allocate_aligned(
     //              = 0b1000 = 8
     // So,  padding = 8 - 5 = 3
     size_type aligned_address = (raw_address + alignment - 1) &
-                                ~(alignment - 1);
+                                ~(size_type)(alignment - 1);
     size_type padding = aligned_address - raw_address;
 
     size_type total_bytes = n * alignment + padding;

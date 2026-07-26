@@ -9,7 +9,7 @@ target_sources(DSA
             stack_allocator.hpp
             double_stack_allocator.hpp
             hash_table.hpp
-            queue.hpp
+            static_queue.hpp
 )
 
 target_compile_options(DSA
@@ -18,7 +18,6 @@ target_compile_options(DSA
         -Wshadow -Wpointer-arith -Wcast-align
         -Wstrict-overflow=5 -Wwrite-strings -Wcast-qual -Wswitch-default
         -Wconversion -Wunreachable-code
-        -g -D_DEBUG
 
     PUBLIC
         -std=c++20

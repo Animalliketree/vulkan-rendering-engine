@@ -14,5 +14,5 @@ target_sources(Utils
             result.hpp
 )
 
-target_compile_options(Utils PRIVATE -Wall -Wextra -std=c++20 -fdiagnostics-all-candidates)
+target_compile_options(Utils PRIVATE -Wall -Wextra)
 target_include_directories(Utils PUBLIC .)

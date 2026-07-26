@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 
 namespace utils::dsa {
 class StackAllocator {
@@ -25,7 +26,6 @@ class StackAllocator {
 
     using Marker = uint8_t*;
 
-    constexpr
     StackAllocator() noexcept = default;
 
     /**
@@ -36,7 +36,15 @@ class StackAllocator {
     explicit
     StackAllocator(const size_type n_bytes) noexcept;
 
-    StackAllocator(const StackAllocator&) noexcept {}
+    StackAllocator(const StackAllocator&) noexcept = delete;
+    StackAllocator& operator=(const StackAllocator&) noexcept = delete;
+
+    StackAllocator(const StackAllocator&& other) noexcept :
+        top_marker_(std::move(other.top_marker_)),
+        base_marker_(std::move(other.base_marker_)),
+        n_(std::move(other.n_))
+    {}
+    StackAllocator operator=(const StackAllocator&& other) noexcept { return std::move(other); }
 
     ~StackAllocator() noexcept;
 
@@ -91,7 +99,7 @@ class StackAllocator {
     allocate_aligned(size_type n, uint16_t alignment) noexcept;
 
     size_type
-    size() const noexcept { return top_marker_ - base_marker_; }
+    size() const noexcept { return (size_type)top_marker_ - (size_type)base_marker_; }
 
     size_type
     max_size() const noexcept { return SIZE_MAX; }
@@ -100,15 +108,10 @@ class StackAllocator {
     empty() const noexcept { return !(top_marker_ == base_marker_); }
 
     void
-    swap(StackAllocator& other) noexcept {
-        StackAllocator tmp(*this);
-        *this = other;
-        other = tmp;
-    }
-
-    StackAllocator
-    operator=(const StackAllocator& other) noexcept {
-        return StackAllocator(other);
+    swap(StackAllocator&& other) noexcept {
+        StackAllocator tmp(std::move(*this));
+        *this = std::move(other);
+        other = std::move(tmp);
     }
 
     bool

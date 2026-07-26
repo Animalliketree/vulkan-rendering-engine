@@ -47,8 +47,8 @@ allow. (For function definitions, for example, please do it without the trailing
 For documentation, follow LSST's [documentation guidelines](https://developer.lsst.io/cpp/api-docs.html).
 
 ## Gallery
-![A really impressive image of two loosely-stacked warm-coloured squares](./screenshots/VulkanEngine_1.png)
-![A really impressive image of two loosely-stacked cool-coloured squares rotated a bit more than the previous image](./screenshots/VulkanEngine_2.png)
+![A really impressive image of two loosely-stacked warm-coloured squares](./assets/screenshots/VulkanEngine_1.png)
+![A really impressive image of two loosely-stacked cool-coloured squares rotated a bit more than the previous image](./assets/screenshots/VulkanEngine_2.png)
 
 [version-badge]: https://img.shields.io/badge/version-v0.0.1-blue
 [changelog]: ./CHANGELOG.md

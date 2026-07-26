@@ -8,33 +8,30 @@
  */
 
 #include <SDL3/SDL_events.h>
-#include <quill/Logger.h>
-#include <quill/SimpleSetup.h>
-#include <quill/LogFunctions.h>
 
 #include <chrono>
 
-#include "src/app.hpp"
-#include "src/graphics/vulkan_renderer.hpp"
-#include "src/utils/dsa/stack_allocator.hpp"
-#include "src/utils/dsa/double_stack_allocator.hpp"
+#include "../src/app.hpp"
+#include "../src/graphics/vulkan_renderer.hpp"
+#include "../src/utils/dsa/stack_allocator.hpp"
+#include "../src/utils/dsa/double_stack_allocator.hpp"
+#include "../src/utils/log.hpp"
 
 int main() {
+    utils::Logger logger;
 #ifdef _DEBUG
-    printf("Calling main()\n");
+    logger.log(utils::Logger::Rank::Debug, "Calling main()");
 #endif
-    app::App application;
-    graphics::VulkanRenderer renderer(application);
+    app::App application(logger);
+    graphics::VulkanRenderer renderer(application, logger);
 
     utils::dsa::StackAllocator single_frame_allocator(128);
     utils::dsa::DoubleStackAllocator double_buf_allocator(128);
 
     float delta_time = 0.0f;
-    bool done = false;
-    while (!done) {
+    while (true) {
         SDL_Event event;
         const std::chrono::time_point kStartTime = std::chrono::high_resolution_clock::now();
-        printf("FPS: %.0f\n", 1 / delta_time);
 
         single_frame_allocator.clear();
         double_buf_allocator.swap_buffers();
@@ -43,10 +40,9 @@ int main() {
         while (application.poll_event(event)) {
             switch (event.type) {
             case SDL_EVENT_QUIT:
-                done = true;
-                break;
+                return 0;
             default:
-                break;
+                continue;
             }
         }
 

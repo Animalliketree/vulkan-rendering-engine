@@ -1,6 +1,7 @@
 /* Copyright 2026 Alix Boivin */
 
 #include "../src/app.hpp"
+#include "../src/utils/log.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_error.h>
@@ -22,9 +23,9 @@ constexpr uint32_t kWindowHeight = 600;
 }  // namespace
 
 namespace app {
-App::App() noexcept {
+App::App(utils::Logger& logger) noexcept : logger_(logger) {
 #ifdef _DEBUG
-    printf("Called App constructor");
+    logger_.log(utils::Logger::Rank::Debug, "Called App::App()");
 #endif
     SDL_SetAppMetadata(kAppTitle, "0.0.1", "");
     SDL_Init(SDL_INIT_VIDEO);
@@ -34,7 +35,7 @@ App::App() noexcept {
 
 App::~App() noexcept {
 #ifdef _DEBUG
-    printf("Calling App destructor");
+    logger_.log(utils::Logger::Rank::Debug, "Called App::~App()");
 #endif
     SDL_DestroyWindow(window_);
     SDL_Quit();
@@ -52,9 +53,6 @@ VkSurfaceKHR App::create_vulkan_surface(const VkInstance instance) const noexcep
 }
 
 bool App::poll_event(SDL_Event& event) const noexcept {
-#ifdef _DEBUG
-    printf("Calling method App::pollEvent(event)\n");
-#endif
     return SDL_PollEvent(&event);
 }
 }  // namespace app

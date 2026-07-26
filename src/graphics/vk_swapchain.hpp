@@ -4,15 +4,19 @@
 #include <volk.h>
 #include <cstdint>
 #include <vector>
+#include <volk.h>
 #include <vulkan/vulkan_core.h>
 
+#include "../../src/utils/log.hpp"
 #include "vk_context.hpp"
 #include "vk_fn.hpp"
 
 namespace graphics {
 class SwapchainManager {
  public:
-    SwapchainManager(const GraphicsContext& context) noexcept;
+    static constexpr uint8_t kMaxFramesInFlight = 2;
+
+    SwapchainManager(const GraphicsContext&, utils::Logger&) noexcept;
     ~SwapchainManager() noexcept;
 
     const VkExtent2D&
@@ -59,7 +63,11 @@ class SwapchainManager {
      * @param img_i 
      */
     void
-    present_frame(const VkCommandBuffer cmd_buf, const uint32_t img_i) noexcept;
+    present_frame(
+        const VkCommandBuffer cmd_buf,
+        const uint32_t img_i,
+        const VkFence fence
+    ) noexcept;
 
     /**
      * @brief Refresh the swapchain.
@@ -72,16 +80,17 @@ class SwapchainManager {
     void
     create_image_views() noexcept;
 
-    const uint8_t kMaxFramesInFlight = 2;
+    utils::Logger& logger_;
+
     uint32_t frame_i_ = 0;
 
     const GraphicsContext& ctx_;
 
     SwapchainHandle swapchain_{};
     std::vector<VkImageView> image_views;
-    std::vector<VkSemaphore> sem_present_done_;
-    std::vector<VkSemaphore> sem_render_done_;
-    std::vector<VkFence> draw_fences_;
+
+    VkSemaphore sem_image_[kMaxFramesInFlight];
+    std::vector<VkSemaphore> sem_submit_;
 
     VkImage depth_image_ = nullptr;
     VkDeviceMemory depth_memory_ = nullptr;

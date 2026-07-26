@@ -3,12 +3,18 @@
 #include <cassert>
 #include <cstdint>
 #include <volk.h>
-#include <vulkan/vulkan_core.h>
 
+#include "../../src/utils/log.hpp"
 #include "vk_fn.hpp"
 
 namespace graphics {
-SwapchainManager::SwapchainManager(const GraphicsContext& context) noexcept : ctx_(context) {
+SwapchainManager::SwapchainManager(
+    const GraphicsContext& context,
+    utils::Logger& logger
+) noexcept : logger_(logger), ctx_(context) {
+#ifdef _DEBUG
+    logger_.log(utils::Logger::Rank::Debug, "Called SwapchainManager::SwapchainManager()");
+#endif
     constexpr VkFormat candidate_depth_fmts[] = {
         VK_FORMAT_D32_SFLOAT,
         VK_FORMAT_D32_SFLOAT_S8_UINT,
@@ -59,21 +65,20 @@ SwapchainManager::SwapchainManager(const GraphicsContext& context) noexcept : ct
         VK_IMAGE_ASPECT_DEPTH_BIT
     ).expect("Should have created depth image view");
 
-    for (uint32_t i = 0; i < swapchain_.images.size(); i++) {
-        sem_render_done_.push_back(create_semaphore(ctx_.device())
-            .expect("Should have created a semaphore"));
+    for (uint32_t i = 0; i < kMaxFramesInFlight; i++) {
+        sem_image_[i] = create_semaphore(ctx_.device())
+            .expect("Should have created a semaphore");
     }
 
-    for (uint32_t i = 0; i < kMaxFramesInFlight; i++) {
-        sem_present_done_.push_back(create_semaphore(ctx_.device())
+    for (uint32_t i = 0; i < swapchain_.images.size(); i++) {
+        sem_submit_.push_back(create_semaphore(ctx_.device())
             .expect("Should have created a semaphore"));
-        draw_fences_.push_back(create_fence(ctx_.device()).expect("Should have created a fence"));
     }
 }
 
 SwapchainManager::~SwapchainManager() noexcept {
 #ifdef _DEBUG
-    printf("Calling SwapchainManager destructor\n");
+    logger_.log(utils::Logger::Rank::Debug, "Called SwapchainManager()::~SwapchainManager()");
 #endif
     ctx_.wait_idle();
 
@@ -81,9 +86,8 @@ SwapchainManager::~SwapchainManager() noexcept {
     vkDestroyImage    (ctx_.device(), depth_image_,  nullptr);
     vkFreeMemory      (ctx_.device(), depth_memory_, nullptr);
 
-    for (VkFence fence : draw_fences_)        vkDestroyFence    (ctx_.device(), fence, nullptr);
-    for (VkSemaphore sem : sem_render_done_)  vkDestroySemaphore(ctx_.device(), sem,   nullptr);
-    for (VkSemaphore sem : sem_present_done_) vkDestroySemaphore(ctx_.device(), sem,   nullptr);
+    for (VkSemaphore sem : sem_image_)  vkDestroySemaphore(ctx_.device(), sem,   nullptr);
+    for (VkSemaphore sem : sem_submit_) vkDestroySemaphore(ctx_.device(), sem,   nullptr);
     for (VkImageView view : image_views)      vkDestroyImageView(ctx_.device(), view,  nullptr);
 
     vkDestroySwapchainKHR(ctx_.device(), swapchain_.swapchain, nullptr);
@@ -96,7 +100,7 @@ SwapchainManager::next_image() noexcept {
         ctx_.device(),
         swapchain_.swapchain,
         UINT64_MAX,
-        sem_present_done_[frame_i_],
+        sem_image_[frame_i_],
         nullptr,
         &next_i
     );
@@ -110,38 +114,37 @@ SwapchainManager::next_image() noexcept {
 }
 
 void
-SwapchainManager::present_frame(const VkCommandBuffer cmd_buf, const uint32_t img_i) noexcept {
+SwapchainManager::present_frame(
+    const VkCommandBuffer cmd_buf,
+    const uint32_t img_i,
+    const VkFence fence
+) noexcept {
     assert(cmd_buf != nullptr && img_i < swapchain_.images.size());
-
-    vkWaitForFences(ctx_.device(), 1, &draw_fences_[frame_i_], VK_TRUE, UINT64_MAX);
-    vkResetFences(ctx_.device(), 1, &draw_fences_[frame_i_]);
 
     constexpr VkPipelineStageFlags wait_dst_stage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     const VkSubmitInfo submit_info{
         .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-        .pNext = nullptr,
-        .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &sem_present_done_[frame_i_],
-        .pWaitDstStageMask = &wait_dst_stage,
-        .commandBufferCount = 1,
-        .pCommandBuffers = &cmd_buf,
+        .pNext                = nullptr,
+        .waitSemaphoreCount   = 1,
+        .pWaitSemaphores      = &sem_image_[frame_i_],
+        .pWaitDstStageMask    = &wait_dst_stage,
+        .commandBufferCount   = 1,
+        .pCommandBuffers      = &cmd_buf,
         .signalSemaphoreCount = 1,
-        .pSignalSemaphores = &sem_render_done_[img_i],
+        .pSignalSemaphores    = &sem_submit_[img_i],
     };
     const VkPresentInfoKHR present_info{
         .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-        .pNext = nullptr,
+        .pNext              = nullptr,
         .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &sem_render_done_[img_i],
-        .swapchainCount = 1,
-        .pSwapchains = &swapchain_.swapchain,
-        .pImageIndices = &img_i,
-        .pResults = nullptr,
+        .pWaitSemaphores    = &sem_submit_[img_i],
+        .swapchainCount     = 1,
+        .pSwapchains        = &swapchain_.swapchain,
+        .pImageIndices      = &img_i,
+        .pResults           = nullptr,
     };
 
-    vkResetCommandBuffer(cmd_buf, 0);
-
-    vkQueueSubmit(ctx_.graphics_queue(), 1, &submit_info, draw_fences_[frame_i_]);
+    vkQueueSubmit(ctx_.graphics_queue(), 1, &submit_info, fence);
 
     VkResult r = vkQueuePresentKHR(ctx_.graphics_queue(), &present_info);
     if ((r & (VK_ERROR_OUT_OF_DATE_KHR | VK_SUBOPTIMAL_KHR)) != 0) {
@@ -156,7 +159,7 @@ SwapchainManager::present_frame(const VkCommandBuffer cmd_buf, const uint32_t im
 void
 SwapchainManager::refresh() noexcept {
 #ifdef _DEBUG
-    printf("Calling method SwapchainManager::refresh()\n");
+    logger_.log(utils::Logger::Rank::Debug, "Refreshing swapchain");
 #endif
     VkSwapchainKHR old_swapchain = swapchain_.swapchain;
     swapchain_ = create_swapchain(
@@ -209,7 +212,7 @@ SwapchainManager::refresh() noexcept {
 void
 SwapchainManager::create_image_views() noexcept {
 #ifdef _DEBUG
-    printf("Calling method SwapchainManager::create_image_views()\n");
+    logger_.log(utils::Logger::Rank::Debug, "Creating swapchain image views");
 #endif
     for (VkImageView view : image_views) vkDestroyImageView(ctx_.device(), view, nullptr);
     image_views.clear();
